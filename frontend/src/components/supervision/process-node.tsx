@@ -48,10 +48,13 @@ export function ProcessNode({ data }: NodeProps<ProcessFlowNode>) {
   const cascadeRisk = Object.values(readings).some(
     (reading) => reading?.cascade_risk,
   );
+  const silent = Object.values(readings).some((reading) => reading?.silent);
   const status = !connected
     ? "offline"
     : alarm
       ? "alarm"
+      : silent
+        ? "offline"
       : cascadeRisk
         ? "warning"
         : hasData
@@ -125,7 +128,13 @@ export function ProcessNode({ data }: NodeProps<ProcessFlowNode>) {
               className="flex items-center gap-2 border-b border-slate-100 text-[11px] last:border-0"
             >
               <SensorIcon
-                className={`size-3.5 ${reading?.anomaly ? "text-red-600" : "text-slate-400"}`}
+                className={`size-3.5 ${
+                  reading?.anomaly
+                    ? "text-red-600"
+                    : reading?.silent
+                      ? "text-amber-600"
+                      : "text-slate-400"
+                }`}
                 aria-hidden="true"
               />
               <span className="w-9 text-slate-500">{label}</span>

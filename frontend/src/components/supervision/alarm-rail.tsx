@@ -7,6 +7,7 @@ interface AlarmRailProps {
   findings: AnomalyScanFinding[];
   loading: boolean;
   error: boolean;
+  silentChannels: number;
 }
 
 const severityLabels = {
@@ -15,7 +16,12 @@ const severityLabels = {
   high: "Critique",
 } as const;
 
-export function AlarmRail({ findings, loading, error }: AlarmRailProps) {
+export function AlarmRail({
+  findings,
+  loading,
+  error,
+  silentChannels,
+}: AlarmRailProps) {
   return (
     <aside className="flex min-h-[320px] flex-col border-l border-slate-200 bg-white xl:min-h-[560px]">
       <div className="flex h-14 items-center justify-between border-b border-slate-200 px-4">
@@ -43,6 +49,19 @@ export function AlarmRail({ findings, loading, error }: AlarmRailProps) {
             <p className="text-sm font-bold text-slate-900">Alarmes indisponibles</p>
             <p className="mt-1 text-xs leading-5 text-slate-500">
               La dernière analyse n’a pas pu être récupérée.
+            </p>
+          </div>
+        ) : findings.length === 0 && silentChannels > 0 ? (
+          <div className="flex h-full min-h-64 flex-col items-center justify-center px-5 text-center">
+            <span className="mb-3 flex size-11 items-center justify-center rounded-md bg-amber-50 text-amber-700">
+              <AlertTriangle className="size-5" aria-hidden="true" />
+            </span>
+            <p className="text-sm font-bold text-slate-900">
+              Télémétrie indisponible
+            </p>
+            <p className="mt-1 text-xs leading-5 text-slate-500">
+              {silentChannels} canaux ne transmettent plus. Les seuils ne peuvent
+              pas être évalués en temps réel.
             </p>
           </div>
         ) : findings.length === 0 ? (

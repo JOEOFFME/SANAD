@@ -1,29 +1,11 @@
-"""
-Sanad Mining — client-specific seed data.
-Real asset names/topology live here, kept out of the generic core.
-"""
-from app.database import SessionLocal, Base,engine
+"""Idempotent Sanad Mining asset and topology seed."""
+
+from sqlalchemy import select
+
+from app.database import SessionLocal
 from app.models import Asset, TopologyEdge
-"""
-Sanad Mining — client-specific seed data.
-Real asset names/topology live here, kept out of the generic core.
-"""
 
-from app.database import SessionLocal, Base, engine
-from app.models import Asset, TopologyEdge
-from app import models  # ensures models are registered before create_all
-
-# Make sure tables exist
-Base.metadata.create_all(bind=engine)
-
-db = SessionLocal()
-
-# Wipe existing Sanad data if re-running (avoids duplicate rows on reseed)
-db.query(TopologyEdge).delete()
-db.query(Asset).delete()
-db.commit()
-
-assets = {
+ASSETS = {
     "TREMIE": ("Trémie tampon", "hopper"),
     "FEED_CONV": ("Convoyeur d'alimentation", "conveyor"),
     "HP400": ("Concasseur HP400", "crusher"),
@@ -33,17 +15,7 @@ assets = {
     "CONV_B": ("Convoyeur B (90ml, nouveau)", "conveyor"),
 }
 
-objs = {}
-for code, (name, asset_type) in assets.items():
-    a = Asset(code=code, name=name, asset_type=asset_type)
-    db.add(a)
-    objs[code] = a
-
-db.commit()
-for a in objs.values():
-    db.refresh(a)  # populate .id after commit
-
-edges = [
+EDGES = [
     ("TREMIE", "FEED_CONV"),
     ("FEED_CONV", "HP400"),
     ("FEED_CONV", "HP300"),
@@ -53,13 +25,52 @@ edges = [
     ("CRIBLE", "CONV_B"),
 ]
 
-for from_code, to_code in edges:
-    db.add(TopologyEdge(
-        from_asset_id=objs[from_code].id,
-        to_asset_id=objs[to_code].id,
-        relation="feeds_into"
-    ))
 
-db.commit()
-print(f"Seeded {len(assets)} assets and {len(edges)} topology edges.")
-db.close()
+def seed() -> None:
+    with SessionLocal.begin() as db:
+        existing = {
+            asset.code: asset
+            for asset in db.scalars(
+                select(Asset).where(Asset.code.in_(ASSETS.keys()))
+            )
+        }
+        for code, (name, asset_type) in ASSETS.items():
+            asset = existing.get(code)
+            if asset is None:
+                asset = Asset(code=code, name=name, asset_type=asset_type)
+                db.add(asset)
+                existing[code] = asset
+            else:
+                asset.name = name
+                asset.asset_type = asset_type
+        db.flush()
+
+        current_edges = {
+            (edge.from_asset_id, edge.to_asset_id, edge.relation)
+            for edge in db.scalars(select(TopologyEdge))
+        }
+        created_edges = 0
+        for source_code, target_code in EDGES:
+            edge_key = (
+                existing[source_code].id,
+                existing[target_code].id,
+                "feeds_into",
+            )
+            if edge_key not in current_edges:
+                db.add(
+                    TopologyEdge(
+                        from_asset_id=edge_key[0],
+                        to_asset_id=edge_key[1],
+                        relation=edge_key[2],
+                    )
+                )
+                created_edges += 1
+
+    print(
+        f"Seed synchronized: {len(ASSETS)} assets, "
+        f"{len(EDGES)} expected edges, {created_edges} edges added."
+    )
+
+
+if __name__ == "__main__":
+    seed()

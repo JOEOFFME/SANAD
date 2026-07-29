@@ -3,16 +3,22 @@
 import {
   Activity,
   Boxes,
+  BarChart3,
   CalendarClock,
   Menu,
+  LogOut,
   RadioTower,
+  Wrench,
   X,
+  UserRound,
   type LucideIcon,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { SystemHealth } from "./system-health";
+import { useAuthStore } from "@/stores/auth-store";
 
 interface AppShellProps {
   children: ReactNode;
@@ -25,13 +31,23 @@ const navigation: Array<{
   badge?: string;
 }> = [
   { label: "Supervision", href: "/", icon: RadioTower },
-  { label: "Équipements", href: "/equipements", icon: Boxes, badge: "Bêta" },
-  { label: "Coming updates", href: "/coming-updates", icon: CalendarClock },
+  { label: "Équipements", href: "/equipements", icon: Boxes },
+  { label: "Incidents", href: "/incidents", icon: Wrench },
+  { label: "Performance", href: "/performance", icon: BarChart3 },
+  { label: "Prochaines mises à jour", href: "/coming-updates", icon: CalendarClock },
 ];
 
 export function AppShell({ children }: AppShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
+  const user = useAuthStore((state) => state.user);
+  const logout = useAuthStore((state) => state.logout);
+  const roleLabels = {
+    operator: "Opérateur",
+    maintenance: "Maintenance",
+    manager: "Responsable",
+    admin: "Administrateur",
+  } as const;
 
   return (
     <div className="min-h-screen bg-[#f2f4f5] text-ink">
@@ -54,8 +70,15 @@ export function AppShell({ children }: AppShellProps) {
             className="flex items-center gap-3"
             onClick={() => setMenuOpen(false)}
           >
-            <span className="flex size-9 items-center justify-center rounded-md bg-blue-500 text-sm font-black text-white">
-              SN
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-white">
+              <Image
+                src="/brand/sanad-logo.png"
+                alt="SANAD Industrie"
+                width={36}
+                height={36}
+                className="size-9 object-contain"
+                priority
+              />
             </span>
             <span>
               <span className="block text-base font-bold leading-5">SANAD</span>
@@ -106,6 +129,26 @@ export function AppShell({ children }: AppShellProps) {
           })}
         </nav>
 
+        {user ? (
+          <div className="flex items-center gap-3 border-t border-slate-700 px-4 py-3">
+            <span className="flex size-9 items-center justify-center rounded-md bg-slate-800 text-slate-300">
+              <UserRound className="size-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-bold text-white">{user.display_name}</p>
+              <p className="text-[10px] text-slate-400">{roleLabels[user.role]}</p>
+            </div>
+            <button
+              type="button"
+              onClick={logout}
+              className="flex size-8 items-center justify-center rounded text-slate-400 hover:bg-slate-800 hover:text-white"
+              aria-label="Se déconnecter"
+              title="Se déconnecter"
+            >
+              <LogOut className="size-4" />
+            </button>
+          </div>
+        ) : null}
         <div className="border-t border-slate-700 bg-[#121b24] p-4 [&_p]:text-slate-300 [&_p:first-of-type]:text-slate-500 [&_span]:border-slate-600 [&_span]:bg-slate-800 [&_span]:text-slate-300">
           <SystemHealth />
         </div>
@@ -130,7 +173,7 @@ export function AppShell({ children }: AppShellProps) {
           </div>
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
             <span className="size-2 rounded-full bg-blue-500" aria-hidden="true" />
-            Poste opérateur
+            {user ? roleLabels[user.role] : "Poste local"}
           </div>
         </header>
 

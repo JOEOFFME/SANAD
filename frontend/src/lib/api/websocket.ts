@@ -1,7 +1,21 @@
 import { WS_BASE_URL } from "@/lib/config";
+import { AUTH_STORAGE_KEY } from "@/stores/auth-store";
 import type { LiveReading } from "./types";
 
-export const LIVE_READINGS_URL = `${WS_BASE_URL}/ws/live`;
+export function getLiveReadingsUrl(): string {
+  if (typeof window === "undefined") return `${WS_BASE_URL}/ws/live`;
+  try {
+    const session = JSON.parse(
+      sessionStorage.getItem(AUTH_STORAGE_KEY) ?? "null",
+    ) as { token?: string } | null;
+    const token = session?.token;
+    return token
+      ? `${WS_BASE_URL}/ws/live?token=${encodeURIComponent(token)}`
+      : `${WS_BASE_URL}/ws/live`;
+  } catch {
+    return `${WS_BASE_URL}/ws/live`;
+  }
+}
 
 export function parseLiveReadings(message: string): LiveReading[] {
   const payload: unknown = JSON.parse(message);
@@ -28,6 +42,7 @@ function isLiveReading(value: unknown): value is LiveReading {
     typeof reading.timestamp === "string" &&
     typeof reading.anomaly === "boolean" &&
     ["rising", "falling", "stable"].includes(reading.trend as string) &&
-    typeof reading.cascade_risk === "boolean"
+    typeof reading.cascade_risk === "boolean" &&
+    typeof reading.silent === "boolean"
   );
 }

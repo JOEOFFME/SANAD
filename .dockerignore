@@ -1,0 +1,10 @@
+.git
+.env
+.pytest_cache
+.vscode
+__pycache__
+*.pyc
+frontend
+logs
+mosquitto_conf/passwd
+venv

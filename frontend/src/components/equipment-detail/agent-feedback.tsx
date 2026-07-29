@@ -1,12 +1,9 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { Bot, CheckCircle2, Link2, Send } from "lucide-react";
+import { Bot, CheckCircle2, Send, ShieldCheck } from "lucide-react";
 import { useState } from "react";
-import {
-  knowledgeCapabilities,
-  requestAgentFeedback,
-} from "@/lib/api/knowledge";
+import { requestAgentFeedback } from "@/lib/api/knowledge";
 
 interface AgentFeedbackProps {
   assetId: number;
@@ -44,20 +41,13 @@ export function AgentFeedback({
           <Bot className="size-4 text-brand" aria-hidden="true" />
           <h2 className="text-sm font-bold text-slate-950">Feedback de l’agent</h2>
           <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[9px] font-bold uppercase text-blue-700">
-            Bêta
+            Assisté
           </span>
         </div>
         <p className="mt-0.5 text-xs text-slate-500">Analyse contextualisée de {assetName}</p>
       </div>
 
       <div className="p-4">
-        {!knowledgeCapabilities.agentFeedback ? (
-          <div className="mb-3 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
-            <Link2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            L’agent existe dans le dépôt mais aucune route API ne l’expose encore.
-          </div>
-        ) : null}
-
         <p className="text-[11px] font-bold uppercase text-slate-500">Contexte disponible</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {contexts.map((context) => (
@@ -86,7 +76,6 @@ export function AgentFeedback({
           type="button"
           disabled={
             !query.trim() ||
-            !knowledgeCapabilities.agentFeedback ||
             feedback.isPending
           }
           onClick={() => feedback.mutate({ assetId, query: query.trim() })}
@@ -97,23 +86,42 @@ export function AgentFeedback({
         </button>
 
         {feedback.isError ? (
-          <p className="mt-2 text-xs font-semibold text-red-700">
-            L’agent n’a pas pu produire de réponse.
+          <p
+            role="alert"
+            className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-900"
+          >
+            {feedback.error.message}
           </p>
         ) : null}
 
         {feedback.data ? (
           <div className="mt-4 border-t border-slate-200 pt-4">
-            <p className="text-[11px] font-bold uppercase text-slate-500">Réponse</p>
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[11px] font-bold uppercase text-slate-500">
+                Réponse
+              </p>
+              <span className="flex items-center gap-1 text-[10px] font-bold text-slate-500">
+                <ShieldCheck className="size-3.5 text-blue-600" />
+                Confiance {Math.round(feedback.data.confidence * 100)} %
+              </span>
+            </div>
             <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-800">
               {feedback.data.answer}
             </p>
             {feedback.data.sources.length > 0 ? (
               <div className="mt-3 space-y-1">
                 {feedback.data.sources.map((source, index) => (
-                  <p key={`${source.label}-${index}`} className="text-xs text-slate-500">
-                    Source : {source.label}
-                  </p>
+                    <div
+                      key={`${source.label}-${index}`}
+                      className="rounded border border-slate-200 bg-slate-50 p-2 text-xs text-slate-600"
+                    >
+                      <p className="font-bold text-slate-700">{source.label}</p>
+                      {source.excerpt ? (
+                        <p className="mt-1 line-clamp-3 leading-5">
+                          {source.excerpt}
+                        </p>
+                      ) : null}
+                    </div>
                 ))}
               </div>
             ) : null}

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import {
   ArrowRightLeft,
   Box,
@@ -59,10 +60,13 @@ export function EquipmentCard({ asset, readings, connected }: EquipmentCardProps
   const hasData = liveReadings.length > 0;
   const alarm = liveReadings.some((reading) => reading.anomaly);
   const cascadeRisk = liveReadings.some((reading) => reading.cascade_risk);
+  const silent = liveReadings.some((reading) => reading.silent);
   const status = !connected
     ? "offline"
     : alarm
       ? "alarm"
+      : silent
+        ? "offline"
       : cascadeRisk
         ? "warning"
         : hasData
@@ -207,7 +211,12 @@ export function EquipmentCard({ asset, readings, connected }: EquipmentCardProps
             Impact aval
           </span>
         ) : (
-          <span className="shrink-0">3 capteurs</span>
+          <Link
+            href={`/equipements?asset=${asset.id}`}
+            className="shrink-0 font-bold text-brand hover:underline"
+          >
+            Ouvrir
+          </Link>
         )}
       </footer>
     </article>

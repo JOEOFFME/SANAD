@@ -17,3 +17,6 @@ frontend/*.tsbuildinfo
 
 logs/
 .vscode/mcp.json
+data/documents/*
+!data/documents/.gitkeep
+.artifacts/

@@ -26,7 +26,9 @@ def get_downstream(db: Session, asset_id: int, hops: int = 1) -> List[Dict]:
         for edge in edges:
             if edge.to_asset_id not in visited:
                 visited.add(edge.to_asset_id)
-                asset = db.query(Asset).get(edge.to_asset_id)
+                asset = db.get(Asset, edge.to_asset_id)
+                if asset is None:
+                    continue
                 result.append({
                     "asset_id": asset.id,
                     "code": asset.code,
@@ -56,7 +58,9 @@ def get_upstream(db: Session, asset_id: int, hops: int = 1) -> List[Dict]:
         for edge in edges:
             if edge.from_asset_id not in visited:
                 visited.add(edge.from_asset_id)
-                asset = db.query(Asset).get(edge.from_asset_id)
+                asset = db.get(Asset, edge.from_asset_id)
+                if asset is None:
+                    continue
                 result.append({
                     "asset_id": asset.id,
                     "code": asset.code,
@@ -87,7 +91,9 @@ def simulate_cascade_failure(db: Session, asset_id: int, max_hops: int = 5) -> D
         for edge in edges:
             if edge.to_asset_id not in visited:
                 visited.add(edge.to_asset_id)
-                asset = db.query(Asset).get(edge.to_asset_id)
+                asset = db.get(Asset, edge.to_asset_id)
+                if asset is None:
+                    continue
                 hop_assets.append({"code": asset.code, "name": asset.name})
                 next_frontier.append(edge.to_asset_id)
 
@@ -96,7 +102,7 @@ def simulate_cascade_failure(db: Session, asset_id: int, max_hops: int = 5) -> D
         chain.append({"hop": hop + 1, "affected": hop_assets})
         frontier = next_frontier
 
-    root = db.query(Asset).get(asset_id)
+    root = db.get(Asset, asset_id)
     return {
         "source_asset": root.code,
         "cascade_chain": chain,

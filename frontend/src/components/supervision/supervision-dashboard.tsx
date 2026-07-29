@@ -1,17 +1,16 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
   AlertTriangle,
   Clock3,
   Factory,
   Radio,
-  RefreshCw,
 } from "lucide-react";
 import { useMemo } from "react";
-import { getDownstreamAssets, listAssets } from "@/lib/api/assets";
-import { scanForAnomalies, simulateAllReadings } from "@/lib/api/sensors";
+import { listAssets, listTopology } from "@/lib/api/assets";
+import { scanForAnomalies } from "@/lib/api/sensors";
 import { selectLatestReadings } from "@/lib/telemetry";
 import { useLiveReadings } from "@/hooks/use-live-readings";
 import { useLiveStore } from "@/stores/live-store";
@@ -22,7 +21,6 @@ import { ProcessFlow, type TopologyLink } from "./process-flow";
 
 export function SupervisionDashboard() {
   useLiveReadings();
-  const queryClient = useQueryClient();
   const readings = useLiveStore((state) => state.readings);
   const connectionStatus = useLiveStore((state) => state.connectionStatus);
   const lastMessageAt = useLiveStore((state) => state.lastMessageAt);
@@ -33,24 +31,13 @@ export function SupervisionDashboard() {
   });
 
   const topologyQuery = useQuery({
-    queryKey: ["topology", assetsQuery.data?.map((asset) => asset.id)],
-    enabled: Boolean(assetsQuery.data?.length),
-    queryFn: async (): Promise<TopologyLink[]> => {
-      const assets = assetsQuery.data ?? [];
-      const relations = await Promise.all(
-        assets.map(async (asset) => ({
-          source: asset.id,
-          related: await getDownstreamAssets(asset.id, 1),
-        })),
-      );
-      return relations.flatMap(({ source, related }) =>
-        related.map((target) => ({
-          source,
-          target: target.asset_id,
-          relation: target.relation,
-        })),
-      );
-    },
+    queryKey: ["topology"],
+    queryFn: async (): Promise<TopologyLink[]> =>
+      (await listTopology()).map((edge) => ({
+        source: edge.from_asset_id,
+        target: edge.to_asset_id,
+        relation: edge.relation,
+      })),
   });
 
   const anomaliesQuery = useQuery({
@@ -59,20 +46,18 @@ export function SupervisionDashboard() {
     refetchInterval: 10_000,
   });
 
-  const simulation = useMutation({
-    mutationFn: simulateAllReadings,
-    onSuccess: () => {
-      window.setTimeout(() => {
-        void queryClient.invalidateQueries({ queryKey: ["anomalies"] });
-      }, 2_500);
-    },
-  });
-
   const latestReadings = useMemo(() => selectLatestReadings(readings), [readings]);
   const latestChannels = [...latestReadings.values()].reduce(
     (count, assetReadings) => count + Object.keys(assetReadings).length,
     0,
   );
+  const silentChannels = [...latestReadings.values()].reduce(
+    (count, assetReadings) =>
+      count +
+      Object.values(assetReadings).filter((reading) => reading?.silent).length,
+    0,
+  );
+  const activeChannels = latestChannels - silentChannels;
   const findings = anomaliesQuery.data ?? [];
   const connected = connectionStatus === "connected";
   const lineState = !connected
@@ -81,6 +66,10 @@ export function SupervisionDashboard() {
       ? { label: "Surveillance dégradée", tone: "danger" as const }
     : latestChannels === 0
       ? { label: "En attente de télémétrie", tone: "waiting" as const }
+      : activeChannels === 0
+        ? { label: "Capteurs silencieux", tone: "danger" as const }
+        : silentChannels > 0
+          ? { label: "Télémétrie partielle", tone: "warning" as const }
       : findings.length > 0
         ? { label: "Attention requise", tone: "warning" as const }
         : { label: "Production nominale", tone: "normal" as const };
@@ -108,26 +97,15 @@ export function SupervisionDashboard() {
           </p>
         </div>
 
-        <div className="flex flex-col items-start gap-1 xl:items-end">
-          <button
-            type="button"
-            onClick={() => simulation.mutate()}
-            disabled={simulation.isPending}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-brand px-4 text-sm font-bold text-white hover:bg-brand-dark disabled:cursor-wait disabled:opacity-60"
-          >
-            <RefreshCw
-              className={`size-4 ${simulation.isPending ? "animate-spin" : ""}`}
-              aria-hidden="true"
-            />
-            {simulation.isPending ? "Actualisation…" : "Actualiser les capteurs"}
-          </button>
-          <p className="min-h-4 text-xs text-slate-500" aria-live="polite">
-            {simulation.isError
-              ? "Actualisation impossible"
-              : simulation.data
-                ? `${simulation.data.count} mesures actualisées`
-                : ""}
-          </p>
+        <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+          <span
+            className={`size-2 rounded-full ${connected ? "bg-blue-500" : "bg-red-500"}`}
+          />
+          {connected && activeChannels > 0
+            ? "Télémétrie active"
+            : connected
+              ? "Canal connecté · mesures absentes"
+              : "Télémétrie déconnectée"}
         </div>
       </div>
 
@@ -153,7 +131,7 @@ export function SupervisionDashboard() {
         <StatusMetric
           icon={Radio}
           label="Canaux actifs"
-          value={String(latestChannels)}
+          value={`${activeChannels} / ${latestChannels || 21}`}
         />
         <StatusMetric
           icon={AlertTriangle}
@@ -213,6 +191,7 @@ export function SupervisionDashboard() {
             findings={findings}
             loading={anomaliesQuery.isPending}
             error={anomaliesQuery.isError}
+            silentChannels={silentChannels}
           />
         </div>
       </section>

@@ -18,6 +18,7 @@ import {
   listAssets,
 } from "@/lib/api/assets";
 import { listIncidents } from "@/lib/api/incidents";
+import { listSensorReadings } from "@/lib/api/sensors";
 import { useLiveReadings } from "@/hooks/use-live-readings";
 import { selectLatestReadings } from "@/lib/telemetry";
 import { useLiveStore } from "@/stores/live-store";
@@ -32,11 +33,18 @@ export function EquipmentBeta() {
   const connectionStatus = useLiveStore((state) => state.connectionStatus);
 
   const assetsQuery = useQuery({ queryKey: ["assets"], queryFn: listAssets });
-  const incidentsQuery = useQuery({ queryKey: ["incidents"], queryFn: listIncidents });
+  const incidentsQuery = useQuery({
+    queryKey: ["incidents"],
+    queryFn: () => listIncidents(),
+  });
 
   useEffect(() => {
     if (selectedAssetId === null && assetsQuery.data?.[0]) {
-      setSelectedAssetId(assetsQuery.data[0].id);
+      const requested = Number(
+        new URLSearchParams(window.location.search).get("asset"),
+      );
+      const initial = assetsQuery.data.find((asset) => asset.id === requested);
+      setSelectedAssetId(initial?.id ?? assetsQuery.data[0].id);
     }
   }, [assetsQuery.data, selectedAssetId]);
 
@@ -63,6 +71,12 @@ export function EquipmentBeta() {
     queryKey: ["assets", selectedAssetId, "cascade"],
     queryFn: () => getAssetCascade(selectedAssetId as number),
     enabled: selectedAssetId !== null,
+  });
+  const historyQuery = useQuery({
+    queryKey: ["assets", selectedAssetId, "readings"],
+    queryFn: () => listSensorReadings(selectedAssetId as number, { limit: 900 }),
+    enabled: selectedAssetId !== null,
+    refetchInterval: 15_000,
   });
 
   if (assetsQuery.isPending) {
@@ -106,7 +120,7 @@ export function EquipmentBeta() {
       <div className="mb-5">
         <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase text-brand">
           <Boxes className="size-3.5" aria-hidden="true" />
-          Module bêta
+          Registre des actifs
         </div>
         <h1 className="text-2xl font-bold text-slate-950 sm:text-[28px]">
           Détail des équipements
@@ -201,7 +215,11 @@ export function EquipmentBeta() {
           </section>
 
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(280px,0.75fr)]">
-            <SensorHistoryChart readings={selectedReadings} />
+            <SensorHistoryChart
+              readings={historyQuery.data?.items ?? []}
+              liveReadings={selectedReadings}
+              total={historyQuery.data?.total ?? 0}
+            />
 
             <section className="overflow-hidden rounded-md border border-slate-200 bg-white shadow-panel">
               <div className="border-b border-slate-200 px-4 py-3">
@@ -247,7 +265,7 @@ export function EquipmentBeta() {
               key={`feedback-${selectedAsset.id}`}
               assetId={selectedAsset.id}
               assetName={selectedAsset.name}
-              sensorSamples={selectedReadings.length}
+              sensorSamples={historyQuery.data?.total ?? selectedReadings.length}
               incidentCount={assetIncidents.length}
               upstreamCount={upstream.length}
               downstreamCount={downstream.length}

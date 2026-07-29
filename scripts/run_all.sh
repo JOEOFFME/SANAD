@@ -77,12 +77,13 @@ done
 "${DOCKER[@]}" exec "$POSTGRES_CONTAINER" pg_isready -U sanad -d sanaddb >/dev/null 2>&1 \
   || fail "PostgreSQL did not become ready within 30 seconds."
 
+info "Applying database migrations..."
+"$VENV_PYTHON" -m scripts.migrate
+
 ASSET_COUNT="$($VENV_PYTHON - <<'PY'
-from app import models
-from app.database import Base, SessionLocal, engine
+from app.database import SessionLocal
 from app.models import Asset
 
-Base.metadata.create_all(bind=engine)
 with SessionLocal() as db:
     print(db.query(Asset).count())
 PY

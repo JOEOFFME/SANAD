@@ -1,5 +1,4 @@
 import json, time
-import logging
 from datetime import datetime, timezone
 import paho.mqtt.client as mqtt
 from app.twin.sensor_sim import generate_reading, SENSOR_UNITS
@@ -10,7 +9,6 @@ from app.models import Asset
 from app.logging_config import setup_logging
 log = setup_logging("publisher")
 
-BROKER_IP = "localhost"
 SENSOR_TYPES = ["vibration", "temperature", "throughput"]
 
 db = SessionLocal()
@@ -23,22 +21,37 @@ if not ASSETS:
 
 log.info(f"Assets chargés: {list(ASSETS.keys())}")
 
-def on_connect(client, userdata, flags, rc):
-    if rc == 0:
+def on_connect(client, userdata, flags, reason_code, properties):
+    if reason_code == 0:
         log.info("Connected to broker.")
     else:
-        log.error(f"Connection failed, rc={rc}")
+        log.error(f"Connection failed, reason={reason_code}")
 
-def on_disconnect(client, userdata, rc):
-    log.warning(f"Disconnected (rc={rc}) — paho will auto-reconnect.")
+def on_disconnect(client, userdata, disconnect_flags, reason_code, properties):
+    log.warning(
+        f"Disconnected (reason={reason_code}) — paho will auto-reconnect."
+    )
 
-client = mqtt.Client(reconnect_on_failure=True)
+
+def on_connect_fail(client, userdata):
+    log.warning(
+        "Broker %s:%s is unreachable; retrying.",
+        settings.mqtt_broker_host,
+        settings.mqtt_broker_port,
+    )
+
+
+client = mqtt.Client(
+    callback_api_version=mqtt.CallbackAPIVersion.VERSION2,
+    reconnect_on_failure=True,
+)
 client.on_connect = on_connect
+client.on_connect_fail = on_connect_fail
 client.on_disconnect = on_disconnect
 
 log.info("Connecting to broker...")
 client.username_pw_set(settings.mqtt_username, settings.mqtt_password)
-client.connect(BROKER_IP, 1883)
+client.connect_async(settings.mqtt_broker_host, settings.mqtt_broker_port)
 client.loop_start()
 
 try:

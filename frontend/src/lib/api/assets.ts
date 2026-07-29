@@ -1,8 +1,16 @@
 import { apiRequest } from "./client";
-import type { AssetOut, CascadeResponse, RelatedAsset } from "./types";
+import type {
+  AssetOut,
+  CascadeResponse,
+  RelatedAsset,
+  TopologyEdgeOut,
+} from "./types";
 
 export const listAssets = (): Promise<AssetOut[]> =>
   apiRequest<AssetOut[]>("/assets/");
+
+export const listTopology = (): Promise<TopologyEdgeOut[]> =>
+  apiRequest<TopologyEdgeOut[]>("/assets/topology");
 
 export const getDownstreamAssets = (
   assetId: number,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { LIVE_READINGS_URL, parseLiveReadings } from "@/lib/api/websocket";
+import { getLiveReadingsUrl, parseLiveReadings } from "@/lib/api/websocket";
 import { useLiveStore } from "@/stores/live-store";
 
 const RECONNECT_DELAY_MS = 3_000;
@@ -27,7 +27,7 @@ export function useLiveReadings(): void {
     const connect = () => {
       if (disposed) return;
       setConnectionStatus("connecting");
-      socket = new WebSocket(LIVE_READINGS_URL);
+      socket = new WebSocket(getLiveReadingsUrl());
 
       socket.addEventListener("open", () => {
         setConnectionStatus("connected");

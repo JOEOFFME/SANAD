@@ -5,6 +5,22 @@ export type AnomalySeverity = "low" | "medium" | "high";
 
 export interface HealthResponse {
   status: "ok";
+  service: string;
+  version: string;
+  environment: string;
+  time: IsoDateString;
+}
+
+export interface ReadinessResponse {
+  status: "ready" | "not_ready";
+  checks: {
+    database: "ok" | "error";
+    assets: "ok" | "empty";
+    telemetry: "ok" | "stale" | "empty";
+    auth: "ok" | "empty" | "disabled";
+  };
+  asset_count: number;
+  last_reading_at: IsoDateString | null;
 }
 
 export interface AssetIn {
@@ -54,7 +70,11 @@ export interface TopologyEdgeOut {
 export interface IncidentIn {
   asset_id: number;
   symptom_text: string;
+  risk_level?: IncidentRisk;
+  assigned_to?: string | null;
 }
+
+export type IncidentRisk = "low" | "medium" | "high" | "critical";
 
 export interface IncidentOut {
   id: number;
@@ -62,10 +82,25 @@ export interface IncidentOut {
   symptom_text: string;
   diagnosis: string | null;
   fix_steps: string | null;
-  risk_level: string;
+  risk_level: IncidentRisk;
   resolved: boolean;
+  acknowledged: boolean;
+  assigned_to: string | null;
   operator_feedback: string | null;
   created_at: IsoDateString;
+  acknowledged_at: IsoDateString | null;
+  resolved_at: IsoDateString | null;
+  updated_at: IsoDateString;
+}
+
+export interface IncidentUpdate {
+  diagnosis?: string | null;
+  fix_steps?: string | null;
+  risk_level?: IncidentRisk;
+  acknowledged?: boolean;
+  resolved?: boolean;
+  assigned_to?: string | null;
+  operator_feedback?: string | null;
 }
 
 export interface NodeConfidenceOut {
@@ -154,4 +189,95 @@ export interface LiveReading {
   anomaly: boolean;
   trend: SensorTrend;
   cascade_risk: boolean;
+  silent: boolean;
+}
+
+export interface ReadingsPage {
+  items: SensorReadingOut[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface AssetDocument {
+  id: number;
+  asset_id: number;
+  title: string;
+  filename: string;
+  media_type: string;
+  size_bytes: number;
+  checksum_sha256: string;
+  status: "uploaded" | "indexing" | "ready" | "failed";
+  created_at: IsoDateString;
+  indexed_at: IsoDateString | null;
+}
+
+export interface AgentSource {
+  label: string;
+  document_id?: number;
+  excerpt?: string;
+}
+
+export interface AgentFeedbackResponse {
+  answer: string;
+  confidence: number;
+  severity: "normal" | "warning" | "critical" | "unknown";
+  sources: AgentSource[];
+  generated_at: IsoDateString;
+}
+
+export type AssetOperationalStateName =
+  | "nominal"
+  | "warning"
+  | "critical"
+  | "offline"
+  | "no_data";
+
+export interface AssetOperationalState {
+  asset_id: number;
+  code: string;
+  name: string;
+  state: AssetOperationalStateName;
+  active_channels: number;
+  alarm_channels: number;
+  silent_channels: number;
+  throughput: number | null;
+}
+
+export interface OperationsOverview {
+  generated_at: IsoDateString;
+  window_hours: number;
+  asset_count: number;
+  nominal_assets: number;
+  warning_assets: number;
+  critical_assets: number;
+  offline_assets: number;
+  active_channels: number;
+  alarm_channels: number;
+  readings_in_window: number;
+  open_incidents: number;
+  unacknowledged_incidents: number;
+  average_throughput: number | null;
+  assets: AssetOperationalState[];
+}
+
+export type UserRole = "operator" | "maintenance" | "manager" | "admin";
+
+export interface AuthUser {
+  id: number;
+  username: string;
+  display_name: string;
+  role: UserRole;
+  active: boolean;
+}
+
+export interface AuthConfig {
+  enabled: boolean;
+}
+
+export interface AuthResponse {
+  access_token: string;
+  token_type: "bearer";
+  expires_at: IsoDateString;
+  user: AuthUser;
 }

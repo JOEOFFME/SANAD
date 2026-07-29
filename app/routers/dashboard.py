@@ -1,143 +1,114 @@
-"""
-app/routers/dashboard.py
-Real-time dashboard WebSocket endpoint.
-- Polls sensor_readings every 2 s (matching sensor publish rate).
-- On each tick, simulates new readings for all assets (keeps data fresh
-  even if no external producer is running), then pushes the batch to
-  every connected client as a JSON array.
-- Auto-reconnect is handled client-side; this module only manages the
-  server-side WebSocket lifecycle.
-"""
 import asyncio
 import json
+from contextlib import suppress
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
-from sqlalchemy.orm import Session
+
+from app.config import settings
 from app.database import SessionLocal
-from app.models import Asset, SensorReading
-from app.twin.sensor_sim import NORMAL_RANGES
-from app.twin.trends import compute_trend, compute_cascade_risk, is_sensor_silent
 from app.logging_config import setup_logging
+from app.services.telemetry import build_live_payload
+from app.services.auth import decode_access_token
 
 log = setup_logging("dashboard")
 router = APIRouter(tags=["dashboard"])
-POLL_INTERVAL = 2.0  # seconds — must match sensor publish rate
-# ── connection registry ────────────────────────────────────────────────────────
+
+
 class ConnectionManager:
-    def __init__(self):
-        self.active: list[WebSocket] = []
-    async def connect(self, ws: WebSocket):
-        await ws.accept()
-        self.active.append(ws)
-    def disconnect(self, ws: WebSocket):
-        if ws in self.active:
-            self.active.remove(ws)
-    async def broadcast(self, payload: str):
-        dead = []
-        for ws in self.active:
-            try:
-                await ws.send_text(payload)
-            except Exception:
-                dead.append(ws)
-        for ws in dead:
-            self.disconnect(ws)
+    def __init__(self) -> None:
+        self.active: set[WebSocket] = set()
+        self._lock = asyncio.Lock()
+
+    async def connect(self, websocket: WebSocket) -> None:
+        await websocket.accept()
+        async with self._lock:
+            self.active.add(websocket)
+
+    async def disconnect(self, websocket: WebSocket) -> None:
+        async with self._lock:
+            self.active.discard(websocket)
+
+    async def broadcast(self, payload: str) -> None:
+        if not self.active:
+            return
+        sockets = tuple(self.active)
+        results = await asyncio.gather(
+            *(socket.send_text(payload) for socket in sockets),
+            return_exceptions=True,
+        )
+        for socket, result in zip(sockets, results):
+            if isinstance(result, Exception):
+                await self.disconnect(socket)
+
+
 manager = ConnectionManager()
-# ── background poller ─────────────────────────────────────────────────────────
-async def _poll_and_broadcast():
-    """
-    Runs forever in the background once the first client connects.
-    Each cycle:
-      1. Opens a DB session.
-      2. Simulates one reading per asset × sensor-type (so the DB always has
-         fresh rows even without an external MQTT producer).
-      3. Fetches the latest reading per asset per sensor type.
-      4. Broadcasts the snapshot to all connected clients.
-    """
+_poller_task: asyncio.Task | None = None
+
+
+async def _poll_and_broadcast() -> None:
     while True:
-        await asyncio.sleep(POLL_INTERVAL)
+        await asyncio.sleep(settings.telemetry_poll_interval)
         if not manager.active:
-            continue  # skip work if nobody is watching
-        db: Session = SessionLocal()
+            continue
+        db = SessionLocal()
         try:
-            # 2. Fetch latest reading per asset × sensor
-            assets = db.query(Asset).all()
-            snapshot = []
-            for asset in assets:
-                for sensor_type in NORMAL_RANGES.keys():
-                    reading = (
-                        db.query(SensorReading)
-                        .filter_by(asset_id=asset.id, sensor_type=sensor_type)
-                        .order_by(SensorReading.timestamp.desc())
-                        .first()
-                    )
-                    if reading:
-                        low, high = NORMAL_RANGES[sensor_type]
-                        snapshot.append({
-                            "asset_id":    asset.id,
-                            "asset_code":  asset.code,
-                            "asset_name":  asset.name,
-                            "asset_type":  asset.asset_type,
-                            "sensor_type": sensor_type,
-                            "value":       reading.value,
-                            "unit":        reading.unit,
-                            "timestamp":   reading.timestamp.isoformat(),
-                            "anomaly":     not (low <= reading.value <= high),
-                            "trend":       compute_trend(db, asset.id, sensor_type),
-                            "cascade_risk": compute_cascade_risk(db, asset.id),
-                            "silent":      is_sensor_silent(db, asset.id, sensor_type),
-                        })
+            snapshot = await asyncio.to_thread(build_live_payload, db)
             if snapshot:
                 await manager.broadcast(json.dumps(snapshot))
-        except Exception as exc:
-            log.error(f"Poller error: {exc}")
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("Telemetry broadcast failed.")
         finally:
             db.close()
-_poller_task: asyncio.Task | None = None
-# ── WebSocket endpoint ────────────────────────────────────────────────────────
+
+
 @router.websocket("/ws/live")
 async def websocket_live(websocket: WebSocket):
     global _poller_task
+    if settings.auth_enabled:
+        token = websocket.query_params.get("token", "")
+        try:
+            decode_access_token(token)
+        except Exception:
+            await websocket.close(code=1008, reason="Authentication required")
+            return
     await manager.connect(websocket)
-    # Start the background poller the first time a client arrives
     if _poller_task is None or _poller_task.done():
         _poller_task = asyncio.create_task(_poll_and_broadcast())
-    # Send an immediate historical snapshot on connect (last 30 per channel)
-    db: Session = SessionLocal()
+
+    db = SessionLocal()
     try:
-        assets = db.query(Asset).all()
-        history = []
-        for asset in assets:
-            for sensor_type in NORMAL_RANGES.keys():
-                rows = (
-                    db.query(SensorReading)
-                    .filter_by(asset_id=asset.id, sensor_type=sensor_type)
-                    .order_by(SensorReading.timestamp.desc())
-                    .limit(30)
-                    .all()
-                )
-                low, high = NORMAL_RANGES[sensor_type]
-                for r in reversed(rows):   # oldest→newest
-                    history.append({
-                        "asset_id":    asset.id,
-                        "asset_code":  asset.code,
-                        "asset_name":  asset.name,
-                        "asset_type":  asset.asset_type,
-                        "sensor_type": sensor_type,
-                        "value":       r.value,
-                        "unit":        r.unit,
-                        "timestamp":   r.timestamp.isoformat(),
-                        "anomaly":     not (low <= r.value <= high),
-                        "trend":       compute_trend(db, asset.id, sensor_type),
-                        "cascade_risk": compute_cascade_risk(db, asset.id),
-                        "silent":      is_sensor_silent(db, asset.id, sensor_type),
-                    })
-        if history:
-            await websocket.send_text(json.dumps(history))
+        history = await asyncio.to_thread(
+            build_live_payload,
+            db,
+            include_history=True,
+            history_points=settings.telemetry_history_points,
+        )
+        await websocket.send_text(json.dumps(history))
+    except (WebSocketDisconnect, RuntimeError):
+        await manager.disconnect(websocket)
+        return
+    except Exception:
+        log.exception("Initial telemetry history failed.")
+        with suppress(WebSocketDisconnect, RuntimeError):
+            await websocket.send_text("[]")
     finally:
         db.close()
-    # Keep alive — client messages are ignored but the loop must run
+
     try:
         while True:
             await websocket.receive_text()
-    except WebSocketDisconnect:
-        manager.disconnect(websocket)
+    except (WebSocketDisconnect, RuntimeError):
+        pass
+    finally:
+        await manager.disconnect(websocket)
+
+
+async def stop_dashboard_poller() -> None:
+    global _poller_task
+    if _poller_task is not None:
+        _poller_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await _poller_task
+        _poller_task = None

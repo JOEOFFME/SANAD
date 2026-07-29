@@ -1,6 +1,5 @@
 import {
   BellRing,
-  Boxes,
   CalendarClock,
   ChartNoAxesCombined,
   ClipboardCheck,
@@ -9,64 +8,62 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
-import Link from "next/link";
-
 interface RoadmapItem {
   title: string;
   description: string;
-  status: "Prochaine étape" | "Planifiée" | "Prévue";
+  status: "En conception" | "Planifiée" | "Exploration";
   icon: LucideIcon;
 }
 
 const roadmap: RoadmapItem[] = [
   {
-    title: "Détail des équipements",
+    title: "Détection prédictive de dérive",
     description:
-      "Historique capteur, diagnostic, documentation et relations amont-aval pour chaque actif.",
-    status: "Prochaine étape",
-    icon: Boxes,
+      "Modèles de tendance entraînés sur l’historique validé pour anticiper les dégradations avant dépassement de seuil.",
+    status: "En conception",
+    icon: ChartNoAxesCombined,
   },
   {
-    title: "Centre d’alarmes",
+    title: "Connecteur GMAO",
     description:
-      "Qualification, acquittement, priorité et suivi complet des anomalies de la ligne.",
-    status: "Planifiée",
-    icon: BellRing,
-  },
-  {
-    title: "Maintenance et incidents",
-    description:
-      "Création, diagnostic, actions correctives, résolution et retour des opérateurs.",
+      "Synchronisation des incidents, ordres de travail, pièces et responsables avec la GMAO du site.",
     status: "Planifiée",
     icon: Wrench,
   },
   {
-    title: "Jumeau numérique avancé",
+    title: "Rapport de relève",
     description:
-      "Simulation de défaillance, propagation en cascade et analyse interactive des impacts.",
+      "Synthèse automatique des alarmes, interventions, pertes de signal et événements entre deux équipes.",
+    status: "Planifiée",
+    icon: ClipboardCheck,
+  },
+  {
+    title: "Connecteurs OPC-UA et historien",
+    description:
+      "Acquisition industrielle standardisée en complément du pipeline MQTT actuel.",
     status: "Planifiée",
     icon: Network,
   },
   {
-    title: "Pilotage de l’usine",
+    title: "Notifications ciblées",
     description:
-      "Disponibilité, performance, fréquence des incidents et tendances du risque de production.",
-    status: "Prévue",
-    icon: ChartNoAxesCombined,
+      "Escalade par rôle et criticité vers les canaux mobiles autorisés par le site.",
+    status: "Exploration",
+    icon: BellRing,
   },
   {
-    title: "Accès par rôle",
+    title: "Pilotage multi-site",
     description:
-      "Espaces dédiés aux opérateurs, techniciens de maintenance et responsables de production.",
-    status: "Prévue",
+      "Comparaison de lignes, consolidation des indicateurs et gouvernance centrale des actifs.",
+    status: "Exploration",
     icon: ShieldCheck,
   },
 ];
 
 const statusStyles: Record<RoadmapItem["status"], string> = {
-  "Prochaine étape": "bg-blue-50 text-blue-800",
+  "En conception": "bg-blue-50 text-blue-800",
   Planifiée: "bg-amber-50 text-amber-800",
-  Prévue: "bg-slate-100 text-slate-700",
+  Exploration: "bg-slate-100 text-slate-700",
 };
 
 export default function ComingUpdatesPage() {
@@ -105,16 +102,10 @@ export default function ComingUpdatesPage() {
               {nextItem.description}
             </p>
             <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-slate-600">
-              <span className="rounded bg-slate-100 px-2 py-1">Courbes historiques</span>
-              <span className="rounded bg-slate-100 px-2 py-1">État détaillé</span>
-              <span className="rounded bg-slate-100 px-2 py-1">Impact procédé</span>
+              <span className="rounded bg-slate-100 px-2 py-1">Tendances multivariées</span>
+              <span className="rounded bg-slate-100 px-2 py-1">Validation maintenance</span>
+              <span className="rounded bg-slate-100 px-2 py-1">Pré-alerte</span>
             </div>
-            <Link
-              href="/equipements"
-              className="mt-5 inline-flex h-9 items-center rounded-md bg-brand px-3 text-xs font-bold text-white hover:bg-brand-dark"
-            >
-              Ouvrir la bêta
-            </Link>
           </div>
         </div>
       </section>

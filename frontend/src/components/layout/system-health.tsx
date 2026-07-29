@@ -2,21 +2,23 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Activity, RefreshCw } from "lucide-react";
-import { getHealth } from "@/lib/api/system";
+import { getReadiness } from "@/lib/api/system";
 
 export function SystemHealth() {
   const health = useQuery({
     queryKey: ["system", "health"],
-    queryFn: getHealth,
+    queryFn: getReadiness,
     refetchInterval: 30_000,
   });
 
-  const online = health.data?.status === "ok";
+  const online = health.data?.status === "ready";
   const label = health.isPending
-    ? "Checking"
+    ? "Vérification"
     : online
-      ? "Operational"
-      : "Unreachable";
+      ? health.data?.checks.telemetry === "ok"
+        ? "Opérationnel"
+        : "Télémétrie en attente"
+      : "Indisponible";
 
   return (
     <div className="flex items-center gap-3" aria-live="polite">
@@ -36,7 +38,7 @@ export function SystemHealth() {
         )}
       </span>
       <div className="min-w-0">
-        <p className="text-xs font-medium text-muted">Backend API</p>
+        <p className="text-xs font-medium text-muted">Plateforme SANAD</p>
         <p className="truncate text-sm font-semibold text-ink">{label}</p>
       </div>
     </div>

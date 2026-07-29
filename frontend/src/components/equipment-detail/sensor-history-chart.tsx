@@ -11,10 +11,16 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { LiveReading, SensorType } from "@/lib/api/types";
+import type {
+  LiveReading,
+  SensorReadingOut,
+  SensorType,
+} from "@/lib/api/types";
 
 interface SensorHistoryChartProps {
-  readings: LiveReading[];
+  readings: SensorReadingOut[];
+  liveReadings: LiveReading[];
+  total: number;
 }
 
 const sensors = [
@@ -23,7 +29,17 @@ const sensors = [
   { type: "throughput" as const, label: "Débit", icon: CircleGauge },
 ];
 
-export function SensorHistoryChart({ readings }: SensorHistoryChartProps) {
+const normalRanges: Record<SensorType, [number, number]> = {
+  vibration: [2, 6],
+  temperature: [40, 75],
+  throughput: [80, 150],
+};
+
+export function SensorHistoryChart({
+  readings,
+  liveReadings,
+  total,
+}: SensorHistoryChartProps) {
   const [sensorType, setSensorType] = useState<SensorType>("vibration");
   const sensorReadings = useMemo(
     () =>
@@ -34,11 +50,16 @@ export function SensorHistoryChart({ readings }: SensorHistoryChartProps) {
     [readings, sensorType],
   );
   const latest = sensorReadings.at(-1);
+  const liveLatest = liveReadings
+    .filter((reading) => reading.sensor_type === sensorType)
+    .sort((left, right) => left.timestamp.localeCompare(right.timestamp))
+    .at(-1);
+  const [normalLow, normalHigh] = normalRanges[sensorType];
   const chartData = sensorReadings.map((reading, index) => ({
     sample: index,
     time: reading.timestamp.slice(11, 19),
     value: reading.value,
-    anomaly: reading.anomaly,
+    anomaly: reading.value < normalLow || reading.value > normalHigh,
   }));
 
   return (
@@ -49,7 +70,9 @@ export function SensorHistoryChart({ readings }: SensorHistoryChartProps) {
             <Activity className="size-4 text-brand" aria-hidden="true" />
             <h2 className="text-sm font-bold text-slate-950">Historique capteur</h2>
           </div>
-          <p className="mt-0.5 text-xs text-slate-500">30 dernières mesures disponibles</p>
+          <p className="mt-0.5 text-xs text-slate-500">
+            {total.toLocaleString("fr-FR")} mesures enregistrées
+          </p>
         </div>
         <div className="flex rounded-md border border-slate-200 bg-slate-50 p-1">
           {sensors.map(({ type, label, icon: Icon }) => (
@@ -76,18 +99,24 @@ export function SensorHistoryChart({ readings }: SensorHistoryChartProps) {
       <div className="flex min-h-16 items-center justify-between border-b border-slate-100 px-4">
         <div>
           <p className="text-xs font-medium text-slate-500">Dernière valeur</p>
-          <p className={`mt-0.5 text-xl font-bold ${latest?.anomaly ? "text-red-700" : "text-slate-950"}`}>
+          <p
+            className={`mt-0.5 text-xl font-bold ${
+              latest && (latest.value < normalLow || latest.value > normalHigh)
+                ? "text-red-700"
+                : "text-slate-950"
+            }`}
+          >
             {latest ? `${latest.value.toLocaleString("fr-FR")} ${latest.unit}` : "--"}
           </p>
         </div>
         <div className="text-right">
           <p className="text-xs font-medium text-slate-500">Tendance</p>
           <p className="mt-0.5 text-sm font-bold capitalize text-slate-800">
-            {latest?.trend === "rising"
+            {liveLatest?.trend === "rising"
               ? "En hausse"
-              : latest?.trend === "falling"
+              : liveLatest?.trend === "falling"
                 ? "En baisse"
-                : latest?.trend === "stable"
+                : liveLatest?.trend === "stable"
                   ? "Stable"
                   : "--"}
           </p>
@@ -137,6 +166,16 @@ export function SensorHistoryChart({ readings }: SensorHistoryChartProps) {
                 dot={false}
                 activeDot={{ r: 4, fill: "#2563eb", stroke: "#ffffff", strokeWidth: 2 }}
                 isAnimationActive={false}
+              />
+              <Line
+                type="monotone"
+                dataKey={() => normalHigh}
+                stroke="#dc2626"
+                strokeWidth={1}
+                strokeDasharray="4 4"
+                dot={false}
+                isAnimationActive={false}
+                name="Seuil haut"
               />
             </LineChart>
           </ResponsiveContainer>

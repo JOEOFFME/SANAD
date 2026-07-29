@@ -1,0 +1,100 @@
+name: sanad
+
+services:
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sanad}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devpass}
+      POSTGRES_DB: ${POSTGRES_DB:-sanaddb}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sanad} -d ${POSTGRES_DB:-sanaddb}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  broker:
+    image: eclipse-mosquitto:2
+    volumes:
+      - ./mosquitto_conf/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto_conf/passwd:/mosquitto/config/passwd:ro
+      - mosquitto_data:/mosquitto/data
+    ports:
+      - "${MQTT_PORT:-1883}:1883"
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: .
+    environment: &backend_environment
+      DATABASE_URL: postgresql://${POSTGRES_USER:-sanad}:${POSTGRES_PASSWORD:-devpass}@database:5432/${POSTGRES_DB:-sanaddb}
+      APP_ENVIRONMENT: ${APP_ENVIRONMENT:-production}
+      AUTH_ENABLED: ${AUTH_ENABLED:-false}
+      AUTH_SECRET_KEY: ${AUTH_SECRET_KEY:-development-only-change-me-12345678}
+      AUTO_CREATE_TABLES: "false"
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      DOCUMENT_STORAGE_DIR: /app/data/documents
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      MQTT_BROKER_HOST: broker
+      MQTT_BROKER_PORT: 1883
+      MQTT_TOPIC: ${MQTT_TOPIC:-sensors/#}
+      MQTT_USERNAME: ${MQTT_USERNAME:-sanad_iot}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-change_me}
+    command: ["sh", "-c", "python -m scripts.migrate && python -m clients.sanad.seed"]
+    depends_on:
+      database:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    build:
+      context: .
+    environment: *backend_environment
+    volumes:
+      - document_data:/app/data/documents
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  subscriber:
+    build:
+      context: .
+    environment: *backend_environment
+    command: ["python", "-m", "data.mqtt.machine2_subscriber"]
+    depends_on:
+      backend:
+        condition: service_healthy
+      broker:
+        condition: service_started
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+        NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL:-ws://localhost:8000}
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  document_data:
+  mosquitto_data:
+  postgres_data:
