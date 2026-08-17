@@ -1,28 +1,43 @@
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
+
 from app.database import get_db
 from app import models, schemas
+from app.agents.engine import execute_agent_run, queue_agent_run
 
 router = APIRouter(prefix="/incidents", tags=["incidents"])
 
 @router.post(
-    "/",
+    "",
     response_model=schemas.IncidentOut,
     status_code=status.HTTP_201_CREATED,
 )
-def log_incident(payload: schemas.IncidentIn, db: Session = Depends(get_db)):
+def log_incident(
+    payload: schemas.IncidentIn,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
     if db.get(models.Asset, payload.asset_id) is None:
         raise HTTPException(status_code=404, detail="Asset not found.")
     incident = models.Incident(**payload.model_dump())
     db.add(incident)
+    db.flush()
+    run = queue_agent_run(
+        db,
+        asset_id=incident.asset_id,
+        incident_id=incident.id,
+        trigger="incident",
+        query=incident.symptom_text,
+    )
     db.commit()
     db.refresh(incident)
+    background_tasks.add_task(execute_agent_run, run.id)
     return incident
 
 
-@router.get("/", response_model=list[schemas.IncidentOut])
+@router.get("", response_model=list[schemas.IncidentOut])
 def list_incidents(
     asset_id: int | None = None,
     resolved: bool | None = None,

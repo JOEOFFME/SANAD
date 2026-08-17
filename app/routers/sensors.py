@@ -4,7 +4,6 @@ from sqlalchemy import func
 from app.database import get_db
 from app import models, schemas
 from app.twin.sensor_sim import simulate_and_log, simulate_all_assets
-from app.twin.sensor_sim import NORMAL_RANGES
 from app.twin.anomaly import check_latest_reading
 from app.services.telemetry import build_live_payload
 
@@ -36,7 +35,7 @@ def scan(db: Session = Depends(get_db)):
     for item in build_live_payload(db):
         if not item["anomaly"]:
             continue
-        low, high = NORMAL_RANGES[item["sensor_type"]]
+        low, high = item["normal_min"], item["normal_max"]
         deviation = (
             (item["value"] - high) / (high - low)
             if item["value"] > high

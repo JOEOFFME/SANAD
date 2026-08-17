@@ -1,0 +1,1184 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rapport d'avancement SANAD Industrie 4.0 - 11 août 2026</title>
+  <style>
+    :root {
+      --navy: #0b1d32;
+      --ink: #142842;
+      --muted: #60738b;
+      --line: #d8e2ec;
+      --paper: #ffffff;
+      --soft: #f4f7fa;
+      --blue: #0868d7;
+      --blue-2: #2f8ee8;
+      --blue-3: #dceeff;
+      --cyan: #007f9f;
+      --amber: #b56b00;
+      --amber-bg: #fff4dc;
+      --red: #bb2f36;
+      --red-bg: #fff0f1;
+    }
+
+    * { box-sizing: border-box; }
+
+    @page {
+      size: A4 landscape;
+      margin: 0;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #dbe3eb;
+      color: var(--ink);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.38;
+      letter-spacing: 0;
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+
+    .page {
+      position: relative;
+      width: 297mm;
+      height: 210mm;
+      margin: 8mm auto;
+      overflow: hidden;
+      background: var(--paper);
+      page-break-after: always;
+    }
+
+    .page:last-child { page-break-after: auto; }
+
+    .page-body {
+      position: absolute;
+      inset: 0;
+      padding: 12mm 14mm 13mm;
+    }
+
+    .page-kicker {
+      margin: 0 0 2mm;
+      color: var(--blue);
+      font-size: 8.4pt;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+
+    h1 {
+      margin-bottom: 5mm;
+      font-size: 31pt;
+      line-height: 1.05;
+      font-weight: 760;
+    }
+
+    h2 {
+      margin-bottom: 3mm;
+      font-size: 22pt;
+      line-height: 1.1;
+      font-weight: 760;
+    }
+
+    h3 {
+      margin-bottom: 1.6mm;
+      font-size: 11.5pt;
+      line-height: 1.2;
+    }
+
+    p { margin-bottom: 2.8mm; }
+
+    strong { font-weight: 750; }
+
+    .lead {
+      max-width: 235mm;
+      margin-bottom: 5mm;
+      color: #3c526d;
+      font-size: 12.6pt;
+      line-height: 1.45;
+    }
+
+    .muted { color: var(--muted); }
+    .small { font-size: 8.5pt; }
+    .micro { font-size: 7.5pt; }
+    .no-margin { margin: 0; }
+
+    .page-footer {
+      position: absolute;
+      right: 14mm;
+      bottom: 5mm;
+      left: 14mm;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 2mm;
+      border-top: 0.25mm solid var(--line);
+      color: #72849a;
+      font-size: 7.5pt;
+    }
+
+    .page-footer strong { color: var(--ink); }
+
+    .section-rule {
+      width: 17mm;
+      height: 1.2mm;
+      margin-bottom: 4mm;
+      background: var(--blue);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; }
+
+    .panel {
+      padding: 4mm;
+      border: 0.25mm solid var(--line);
+      border-radius: 2mm;
+      background: var(--paper);
+    }
+
+    .panel.soft { background: var(--soft); }
+
+    .icon-box {
+      display: inline-flex;
+      width: 8mm;
+      height: 8mm;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 3mm;
+      border-radius: 2mm;
+      background: var(--blue-3);
+      color: var(--blue);
+      font-size: 12pt;
+      font-weight: 800;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 1.5mm;
+      min-height: 6mm;
+      padding: 1mm 2.2mm;
+      border: 0.25mm solid #b8d6f4;
+      border-radius: 1.5mm;
+      background: #edf6ff;
+      color: #11568f;
+      font-size: 7.7pt;
+      font-weight: 700;
+    }
+
+    .tag::before {
+      width: 2mm;
+      height: 2mm;
+      border-radius: 50%;
+      background: var(--blue);
+      content: "";
+    }
+
+    .tag.warn {
+      border-color: #e5c47c;
+      background: var(--amber-bg);
+      color: #80500a;
+    }
+
+    .tag.warn::before { background: var(--amber); }
+
+    .status-line {
+      display: flex;
+      align-items: flex-start;
+      gap: 3mm;
+      padding: 2.5mm 0;
+      border-bottom: 0.25mm solid var(--line);
+    }
+
+    .status-line:last-child { border-bottom: 0; }
+
+    .status-dot {
+      flex: 0 0 auto;
+      width: 3mm;
+      height: 3mm;
+      margin-top: 1.2mm;
+      border: 0.7mm solid var(--blue);
+      border-radius: 50%;
+      background: #fff;
+    }
+
+    .status-dot.warn { border-color: var(--amber); }
+
+    .callout {
+      padding: 3mm 3.5mm;
+      border-left: 1.2mm solid var(--blue);
+      background: #eef6fe;
+      color: #234561;
+    }
+
+    .callout.warn {
+      border-left-color: var(--amber);
+      background: var(--amber-bg);
+      color: #60400f;
+    }
+
+    .bullet-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .bullet-list li {
+      position: relative;
+      margin: 0 0 2.4mm;
+      padding-left: 5mm;
+    }
+
+    .bullet-list li::before {
+      position: absolute;
+      top: 1.7mm;
+      left: 0;
+      width: 2.2mm;
+      height: 2.2mm;
+      border-radius: 50%;
+      background: var(--blue);
+      content: "";
+    }
+
+    .shot {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0.25mm solid #cad7e4;
+      border-radius: 2mm;
+      background: #e9eef3;
+      object-fit: cover;
+      object-position: top left;
+    }
+
+    figure { margin: 0; }
+
+    figcaption {
+      margin-top: 1.5mm;
+      color: var(--muted);
+      font-size: 7.4pt;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 8.6pt;
+    }
+
+    th {
+      padding: 2.2mm 2.5mm;
+      border-bottom: 0.7mm solid var(--blue);
+      color: #3b5572;
+      font-size: 7.3pt;
+      text-align: left;
+      text-transform: uppercase;
+    }
+
+    td {
+      padding: 2.3mm 2.5mm;
+      border-bottom: 0.25mm solid var(--line);
+      vertical-align: top;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    .cover { background: var(--navy); color: #fff; }
+
+    .cover::before {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 5mm;
+      height: 100%;
+      background: var(--blue);
+      content: "";
+    }
+
+    .cover-grid {
+      display: grid;
+      grid-template-columns: 104mm 1fr;
+      gap: 11mm;
+      height: 100%;
+      padding: 14mm 14mm 14mm 15mm;
+    }
+
+    .cover-copy {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 4mm;
+    }
+
+    .brand-logo {
+      width: 22mm;
+      height: 18mm;
+      object-fit: contain;
+      filter: drop-shadow(0 1mm 2mm rgba(0, 0, 0, 0.18));
+    }
+
+    .brand-name {
+      font-size: 15pt;
+      font-weight: 800;
+    }
+
+    .cover-kicker {
+      margin-bottom: 4mm;
+      color: #8dc8ff;
+      font-size: 9pt;
+      font-weight: 750;
+      text-transform: uppercase;
+    }
+
+    .cover h1 {
+      max-width: 95mm;
+      margin-bottom: 5mm;
+      font-size: 34pt;
+    }
+
+    .cover-subtitle {
+      max-width: 94mm;
+      color: #bcd0e4;
+      font-size: 12.5pt;
+    }
+
+    .cover-date {
+      color: #91a8bf;
+      font-size: 9pt;
+    }
+
+    .cover-visual {
+      display: grid;
+      grid-template-rows: 1fr auto;
+      gap: 5mm;
+      min-width: 0;
+    }
+
+    .cover-shot {
+      position: relative;
+      overflow: hidden;
+      border: 0.25mm solid #47637f;
+      border-radius: 2mm;
+      background: #071524;
+    }
+
+    .cover-shot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+    }
+
+    .cover-shot-label {
+      position: absolute;
+      top: 4mm;
+      left: 4mm;
+      padding: 1.5mm 2.5mm;
+      border: 0.25mm solid rgba(255,255,255,.24);
+      border-radius: 1.5mm;
+      background: rgba(7, 21, 36, .86);
+      color: #d9edff;
+      font-size: 8pt;
+      font-weight: 700;
+    }
+
+    .cover-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 2.5mm;
+    }
+
+    .cover-kpi {
+      min-height: 18mm;
+      padding: 3mm;
+      border: 0.25mm solid #39536f;
+      border-radius: 1.5mm;
+      background: #102840;
+    }
+
+    .cover-kpi strong {
+      display: block;
+      color: #fff;
+      font-size: 17pt;
+      line-height: 1;
+    }
+
+    .cover-kpi span {
+      display: block;
+      margin-top: 1.5mm;
+      color: #a8bfd5;
+      font-size: 7pt;
+    }
+
+    .audience-card { min-height: 36mm; }
+
+    .audience-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 8.8pt;
+    }
+
+    .architecture-flow {
+      display: grid;
+      grid-template-columns: 29mm 8mm 32mm 8mm 33mm 8mm 33mm 8mm 36mm 8mm 40mm;
+      align-items: center;
+      justify-content: center;
+      margin: 7mm 0 6mm;
+    }
+
+    .arch-node {
+      display: flex;
+      min-height: 31mm;
+      flex-direction: column;
+      justify-content: center;
+      padding: 3.5mm;
+      border: 0.35mm solid #afc9e4;
+      border-top: 1.4mm solid var(--blue);
+      border-radius: 2mm;
+      background: #f8fbfe;
+      text-align: center;
+    }
+
+    .arch-node strong { font-size: 9.4pt; }
+    .arch-node span { margin-top: 1mm; color: var(--muted); font-size: 7.2pt; }
+
+    .arch-arrow {
+      color: var(--blue);
+      font-size: 18pt;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 2.5mm;
+      margin: 4mm 0;
+    }
+
+    .tool {
+      min-height: 24mm;
+      padding: 3mm;
+      border: 0.25mm solid var(--line);
+      border-radius: 1.5mm;
+      background: var(--soft);
+    }
+
+    .tool strong { display: block; margin-bottom: 1mm; font-size: 8.5pt; }
+    .tool span { color: var(--muted); font-size: 7pt; }
+
+    .numbered {
+      display: flex;
+      gap: 3mm;
+      align-items: flex-start;
+    }
+
+    .numbered + .numbered { margin-top: 3mm; }
+
+    .number {
+      display: inline-flex;
+      flex: 0 0 auto;
+      width: 7mm;
+      height: 7mm;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: var(--blue);
+      color: #fff;
+      font-size: 8pt;
+      font-weight: 800;
+    }
+
+    .capability-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 2.5mm;
+      margin-top: 4mm;
+    }
+
+    .capability {
+      min-height: 24mm;
+      padding: 3mm;
+      border-top: 1mm solid var(--blue);
+      background: var(--soft);
+    }
+
+    .capability strong { display: block; margin-bottom: 1mm; font-size: 8.3pt; }
+    .capability span { color: var(--muted); font-size: 7.3pt; }
+
+    .timeline {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0;
+      margin-top: 3mm;
+    }
+
+    .timeline-step {
+      position: relative;
+      min-height: 26mm;
+      padding: 3mm 4mm 2mm 9mm;
+      border-top: 0.7mm solid var(--blue);
+      background: #f7fafc;
+    }
+
+    .timeline-step::before {
+      position: absolute;
+      top: -2mm;
+      left: 3mm;
+      width: 3.6mm;
+      height: 3.6mm;
+      border: 0.6mm solid var(--blue);
+      border-radius: 50%;
+      background: #fff;
+      content: "";
+    }
+
+    .timeline-step strong { display: block; margin-bottom: 1mm; font-size: 8pt; }
+    .timeline-step span { color: var(--muted); font-size: 7pt; }
+
+    .reduction {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 2mm;
+      align-items: center;
+      margin-bottom: 4mm;
+    }
+
+    .reduction-track {
+      position: relative;
+      height: 7mm;
+      overflow: hidden;
+      border-radius: 1mm;
+      background: #e3e9ef;
+    }
+
+    .reduction-before,
+    .reduction-after {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+    }
+
+    .reduction-before { width: 100%; background: #9eafc0; }
+    .reduction-after { width: 27.4%; background: var(--blue); }
+
+    .reduction-value { min-width: 22mm; color: var(--blue); font-size: 13pt; font-weight: 800; text-align: right; }
+
+    .metric-card {
+      min-height: 25mm;
+      padding: 3.2mm;
+      border: 0.25mm solid var(--line);
+      border-radius: 1.5mm;
+      background: #fff;
+    }
+
+    .metric-card strong {
+      display: block;
+      margin-bottom: 1mm;
+      color: var(--blue);
+      font-size: 16pt;
+      line-height: 1;
+    }
+
+    .metric-card span { color: var(--muted); font-size: 7.5pt; }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 44mm 1fr 23mm;
+      gap: 3mm;
+      align-items: center;
+      margin-bottom: 3mm;
+      font-size: 8pt;
+    }
+
+    .bar-track {
+      height: 5mm;
+      overflow: hidden;
+      border-radius: 1mm;
+      background: #e4ebf1;
+    }
+
+    .bar-fill { height: 100%; background: var(--blue); }
+    .bar-fill.gray { background: #93a6b8; }
+
+    .check-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 2.5mm 4mm;
+    }
+
+    .check {
+      position: relative;
+      min-height: 9mm;
+      padding: 2mm 2mm 2mm 8mm;
+      border: 0.25mm solid var(--line);
+      border-radius: 1.3mm;
+      background: #fff;
+      font-size: 8pt;
+    }
+
+    .check::before {
+      position: absolute;
+      top: 2.2mm;
+      left: 2.4mm;
+      width: 3.3mm;
+      height: 3.3mm;
+      border-radius: 50%;
+      background: var(--blue);
+      color: #fff;
+      content: "✓";
+      font-size: 6.5pt;
+      font-weight: 800;
+      line-height: 3.3mm;
+      text-align: center;
+    }
+
+    .risk {
+      position: relative;
+      padding: 3mm 3mm 3mm 11mm;
+      border: 0.25mm solid #e4c98f;
+      border-radius: 1.5mm;
+      background: var(--amber-bg);
+    }
+
+    .risk::before {
+      position: absolute;
+      top: 3mm;
+      left: 3mm;
+      color: var(--amber);
+      content: "!";
+      font-size: 15pt;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .glossary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 2.5mm;
+      margin-top: 4mm;
+    }
+
+    .glossary div {
+      padding-top: 2mm;
+      border-top: 0.6mm solid var(--line);
+      font-size: 7.3pt;
+    }
+
+    .glossary strong { display: block; color: var(--blue); }
+
+    .final-page h2 { font-size: 20.5pt; }
+    .final-page table td { padding-top: 1.8mm; padding-bottom: 1.8mm; }
+    .final-page .risk { padding-top: 2.3mm; padding-bottom: 2.3mm; }
+    .final-page .risk[style] { margin-top: 1.6mm !important; }
+    .final-page .panel { padding: 3mm; }
+    .final-page .callout { margin-top: 3mm !important; padding-top: 2.5mm; padding-bottom: 2.5mm; }
+    .final-page .glossary { gap: 2mm; margin-top: 2mm; }
+    .final-page .glossary div { padding-top: 1mm; font-size: 6.7pt; line-height: 1.25; }
+
+    @media print {
+      html, body { background: #fff; }
+      .page { margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <section class="page cover">
+    <div class="cover-grid">
+      <div class="cover-copy">
+        <div class="brand-lockup">
+          <img class="brand-logo" src="assets/logo.png" alt="Logo SANAD">
+          <div>
+            <div class="brand-name">SANAD</div>
+            <div class="small" style="color:#8fa9c1">Industrie 4.0</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="cover-kicker">Rapport de mise à niveau</div>
+          <h1>Une plateforme industrielle exploitable, mesurable et évolutive</h1>
+          <p class="cover-subtitle">Avancement du produit, architecture, expérience opérateur, agent industriel, jumeau 3D et performance.</p>
+        </div>
+
+        <div class="cover-date">
+          <strong style="color:#fff">11 août 2026</strong><br>
+          Édition de validation technique et métier
+        </div>
+      </div>
+
+      <div class="cover-visual">
+        <div class="cover-shot">
+          <img src="assets/jumeau-3d.png" alt="Jumeau numérique 3D SANAD">
+          <div class="cover-shot-label">Jumeau numérique connecté</div>
+        </div>
+        <div class="cover-kpis">
+          <div class="cover-kpi"><strong>10</strong><span>actifs industriels configurés</span></div>
+          <div class="cover-kpi"><strong>31</strong><span>canaux capteurs actifs</span></div>
+          <div class="cover-kpi"><strong>186 812</strong><span>mesures historisées</span></div>
+          <div class="cover-kpi"><strong>39/39</strong><span>tests backend validés</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="page-body">
+      <p class="page-kicker">01 - Synthèse de direction</p>
+      <h2>Le socle produit est opérationnel; le prochain verrou est le raccordement terrain permanent</h2>
+      <div class="section-rule"></div>
+      <p class="lead">SANAD réunit désormais supervision, équipements, incidents, performance, édition de ligne, jumeau 3D et agent assisté dans une interface unique. Les flux applicatifs sont testés de bout en bout et les temps de réponse critiques ont été fortement réduits.</p>
+
+      <div class="grid-2" style="grid-template-columns: 1.16fr .84fr; gap:5mm">
+        <div>
+          <div class="grid-3">
+            <article class="panel audience-card">
+              <span class="icon-box">O</span>
+              <h3>Opérateur</h3>
+              <p>Comprendre l’état de la ligne en moins de 10 secondes, localiser l’écart et ouvrir l’actif concerné.</p>
+            </article>
+            <article class="panel audience-card">
+              <span class="icon-box">M</span>
+              <h3>Maintenance</h3>
+              <p>Retrouver mesures, seuils, documentation, incidents et relations amont-aval dans un même dossier.</p>
+            </article>
+            <article class="panel audience-card">
+              <span class="icon-box">D</span>
+              <h3>Direction de site</h3>
+              <p>Suivre la disponibilité, la charge d’incidents et les tendances sans parcourir plusieurs outils.</p>
+            </article>
+          </div>
+
+          <div class="callout" style="margin-top:4mm">
+            <strong>Décision facilitée.</strong> L’utilisateur part d’une vue globale, descend vers l’actif, vérifie les preuves, puis agit. Les mêmes données alimentent l’écran 2D, le jumeau 3D, les analyses et l’agent.
+          </div>
+
+          <h3 style="margin-top:5mm">Ce qui a changé dans cette mise à niveau</h3>
+          <div class="check-grid">
+            <div class="check">Authentification réelle et accès administrateur protégés</div>
+            <div class="check">API et télémétrie accessibles derrière une seule adresse</div>
+            <div class="check">Éditeur dynamique de machines, capteurs et relations</div>
+            <div class="check">Agent outillé, mémoire et déclenchement automatique</div>
+            <div class="check">Jumeau 3D connecté et modèle fortement compressé</div>
+            <div class="check">Mesures de performance reproductibles et documentées</div>
+          </div>
+        </div>
+
+        <aside class="panel soft">
+          <h3>État vérifié au 11 août 2026</h3>
+          <div class="status-line">
+            <span class="status-dot"></span>
+            <div><strong>Application locale opérationnelle</strong><br><span class="small muted">Frontend, backend, PostgreSQL et MQTT disponibles.</span></div>
+          </div>
+          <div class="status-line">
+            <span class="status-dot"></span>
+            <div><strong>Authentification corrigée</strong><br><span class="small muted">Le jeton reste transmis via la passerelle de même origine.</span></div>
+          </div>
+          <div class="status-line">
+            <span class="status-dot"></span>
+            <div><strong>Abonné MQTT connecté</strong><br><span class="small muted">Le service écoute le courtier configuré.</span></div>
+          </div>
+          <div class="status-line">
+            <span class="status-dot warn"></span>
+            <div><strong>Mesures terrain actuellement anciennes</strong><br><span class="small muted">Aucun éditeur externe ne publie de trame fraîche au moment du contrôle.</span></div>
+          </div>
+          <div class="status-line">
+            <span class="status-dot warn"></span>
+            <div><strong>Ancienne URL Dev Tunnels suspendue</strong><br><span class="small muted">Le port 3000 doit être repartagé dans VS Code; l’application est prête pour la nouvelle URL.</span></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+    <footer class="page-footer"><strong>SANAD Industrie 4.0</strong><span>Rapport d’avancement - 11 août 2026</span><span>2 / 11</span></footer>
+  </section>
+
+  <section class="page">
+    <div class="page-body">
+      <p class="page-kicker">02 - Architecture de confiance</p>
+      <h2>Une chaîne continue, du capteur jusqu’à la décision</h2>
+      <div class="section-rule"></div>
+      <p class="lead">Chaque composant a une responsabilité claire. Le navigateur ne contacte plus une adresse locale cachée: les pages, l’API et le flux événementiel passent par la même origine sécurisable.</p>
+
+      <div class="architecture-flow" aria-label="Architecture de la plateforme">
+        <div class="arch-node"><strong>Capteurs & automate</strong><span>Température, vibration, débit, pression...</span></div>
+        <div class="arch-arrow">›</div>
+        <div class="arch-node"><strong>MQTT</strong><span>Mosquitto, authentification et topics</span></div>
+        <div class="arch-arrow">›</div>
+        <div class="arch-node"><strong>Abonné SANAD</strong><span>Validation, normalisation, écriture</span></div>
+        <div class="arch-arrow">›</div>
+        <div class="arch-node"><strong>PostgreSQL</strong><span>Actifs, capteurs, historique, incidents</span></div>
+        <div class="arch-arrow">›</div>
+        <div class="arch-node"><strong>FastAPI</strong><span>REST, SSE, règles et outils agent</span></div>
+        <div class="arch-arrow">›</div>
+        <div class="arch-node"><strong>Next.js</strong><span>Passerelle /api, interface 2D et 3D</span></div>
+      </div>
+
+      <div class="callout">
+        <strong>Correction déterminante pour l’accès distant.</strong> La télémétrie temps réel utilise maintenant un flux SSE authentifié sur <b>/api/events/live</b>. La session utilisateur, les requêtes et les mises à jour restent sur le même domaine, y compris derrière un tunnel ou un reverse proxy.
+      </div>
+
+      <h3 style="margin-top:5mm">L’agent n’est pas un simple dialogue: il appelle des outils contrôlés</h3>
+      <div class="tool-grid">
+        <div class="tool"><strong>Historique capteur</strong><span>Valeurs, dates, tendances et fraîcheur.</span></div>
+        <div class="tool"><strong>Lecture de graphique</strong><span>Fenêtres, seuils, variations et anomalies.</span></div>
+        <div class="tool"><strong>Incidents</strong><span>Contexte, statut, priorité et chronologie.</span></div>
+        <div class="tool"><strong>Topologie</strong><span>Relations amont-aval et impact procédé.</span></div>
+        <div class="tool"><strong>Documents</strong><span>Procédures liées à l’actif et références.</span></div>
+        <div class="tool"><strong>Mémoire auditée</strong><span>Exécutions conservées et décisions traçables.</span></div>
+      </div>
+
+      <div class="grid-3" style="margin-top:4mm">
+        <div><span class="tag">Même origine</span><p class="small muted" style="margin-top:2mm">Évite les erreurs CORS, les adresses localhost côté navigateur et la perte de jeton.</p></div>
+        <div><span class="tag">Compression HTTP</span><p class="small muted" style="margin-top:2mm">Réduit les volumes transférés sur les réponses importantes.</p></div>
+        <div><span class="tag">Mesure serveur</span><p class="small muted" style="margin-top:2mm">L’en-tête Server-Timing rend les lenteurs observables.</p></div>
+      </div>
+    </div>
+    <footer class="page-footer"><strong>SANAD Industrie 4.0</strong><span>Architecture applicative validée</span><span>3 / 11</span></footer>
+  </section>
+
+  <section class="page">
+    <div class="page-body">
+      <p class="page-kicker">03 - Santé opérationnelle</p>
+      <h2>La plateforme localise désormais la rupture, au lieu d’afficher une panne générique</h2>
+      <div class="section-rule"></div>
+      <p class="lead">Un écran peut être connecté alors que le publisher terrain est silencieux. Le nouveau centre de santé distingue chaque maillon et conserve un heartbeat indépendant des mesures.</p>
+
+      <div class="grid-2" style="grid-template-columns: 188mm 1fr; gap:6mm">
+        <figure style="height:127mm">
+          <img class="shot" src="assets/system-health.png" alt="Centre de santé opérationnelle SANAD" style="object-position:top center">
+          <figcaption>Capture réelle: API et base disponibles, subscriber connecté, flux écran actif, mais aucune trame terrain récente.</figcaption>
+        </figure>
+
+        <div>
+          <div class="numbered"><span class="number">1</span><div><strong>API et PostgreSQL</strong><br><span class="small muted">Disponibilité, durée d’activité et latence de la base.</span></div></div>
+          <div class="numbered"><span class="number">2</span><div><strong>Subscriber MQTT</strong><br><span class="small muted">Heartbeat toutes les cinq secondes et état réel de connexion au broker.</span></div></div>
+          <div class="numbered"><span class="number">3</span><div><strong>Publisher terrain</strong><br><span class="small muted">Fraîcheur de la dernière mesure, distincte de la connexion technique.</span></div></div>
+          <div class="numbered"><span class="number">4</span><div><strong>Flux de l’écran</strong><br><span class="small muted">Connexion SSE globale avec watchdog et reconnexion progressive.</span></div></div>
+          <div class="numbered"><span class="number">5</span><div><strong>Qualité d’ingestion</strong><br><span class="small muted">Compteurs reçus, enregistrés et rejetés pour détecter une mauvaise configuration.</span></div></div>
+
+          <div class="callout" style="margin-top:5mm">
+            <strong>Résultat vérifié.</strong> Le subscriber actuel est connecté à Mosquitto. Les mesures restent anciennes car le publisher externe est silencieux. L’opérateur voit maintenant ces deux vérités sans ambiguïté.
+          </div>
+
+        </div>
+      </div>
+    </div>
+    <footer class="page-footer"><strong>SANAD Industrie 4.0</strong><span>Diagnostic de chaîne sans ambiguïté</span><span>4 / 11</span></footer>
+  </section>
+
+  <section class="page">
+    <div class="page-body">
+      <p class="page-kicker">04 - Supervision opérateur</p>
+      <h2>La situation utile est visible avant le détail</h2>
+      <div class="section-rule"></div>
+
+      <div class="grid-2" style="grid-template-columns: 188mm 1fr; gap:6mm">
+        <figure style="height:127mm">
+          <img class="shot" src="assets/supervision.png" alt="Écran de supervision SANAD">
+          <figcaption>Capture réelle de la supervision en environnement local de production. L’état silencieux affiché correspond à l’absence actuelle de trames fraîches du publisher externe.</figcaption>
+        </figure>
+
+        <div>
+          <div class="callout">
+            <strong>Objectif 10 secondes.</strong> Identifier si la ligne est nominale, quel actif demande une attention et si la donnée est suffisamment fraîche pour décider.
+          </div>
+
+          <div style="margin-top:5mm">
+            <div class="numbered"><span class="number">1</span><div><strong>Résumé de ligne</strong><br><span class="small muted">Disponibilité, actifs suivis, alertes et dernière synchronisation.</span></div></div>
+            <div class="numbered"><span class="number">2</span><div><strong>Cartes d’équipements</strong><br><span class="small muted">Chaque machine possède sa propre carte, son état, ses capteurs et son image illustrative cohérente.</span></div></div>
+            <div class="numbered"><span class="number">3</span><div><strong>Relations de procédé</strong><br><span class="small muted">Le flux amont-aval permet de comprendre la propagation possible d’un défaut.</span></div></div>
+            <div class="numbered"><span class="number">4</span><div><strong>Fraîcheur explicite</strong><br><span class="small muted">Une donnée ancienne n’est pas présentée comme une mesure temps réel.</span></div></div>
+          </div>
+
+          <div class="panel soft" style="margin-top:5mm">
+            <h3>Référentiel actuellement chargé</h3>
+            <div class="grid-2" style="gap:2mm">
+              <div><strong style="font-size:16pt;color:var(--blue)">10</strong><br><span class="micro muted">actifs</span></div>
+              <div><strong style="font-size:16pt;color:var(--blue)">31</strong><br><span class="micro muted">canaux</span></div>
+              <div><strong style="font-size:16pt;color:var(--blue)">7</strong><br><span class="micro muted">relations</span></div>
+              <div><strong style="font-size:16pt;color:var(--blue)">186 812</strong><br><span class="micro muted">mesures</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer class="page-footer"><strong>SANAD Industrie 4.0</strong><span>Supervision SCADA enrichie</span><span>5 / 11</span></footer>
+  </section>
+
+  <section class="page">
+    <div class="page-body">
+      <p class="page-kicker">05 - Éditeur industriel dynamique</p>
+      <h2>La ligne n’est plus figée dans le code</h2>
+      <div class="section-rule"></div>
+      <p class="lead">Une installation évolue: une machine est ajoutée, un capteur est remplacé, un seuil change, un convoyeur est déplacé. SANAD permet de faire ces changements dans l’interface sans reconstruire le frontend.</p>
+
+      <div class="grid-2" style="grid-template-columns: 161mm 1fr; gap:5mm">
+        <figure style="height:94mm">
+          <img class="shot" src="assets/new-machine.png" alt="Création d’une nouvelle machine et de ses capteurs">
+          <figcaption>Création d’un équipement avec identité, type, position et canaux capteurs configurables.</figcaption>
+        </figure>
+        <figure style="height:94mm">
+          <img class="shot" src="assets/topology-editor.png" alt="Éditeur visuel de topologie" style="object-position:top center">
+          <figcaption>Catalogue, placement libre, sélection et relations de type nœud à nœud.</figcaption>
+        </figure>
+      </div>
+
+      <div class="capability-strip">
+        <div class="capability"><strong>Créer</strong><span>Ajouter autant de machines que le schéma procédé l’exige.</span></div>
+        <div class="capability"><strong>Configurer</strong><span>Définir le nombre de capteurs, leur type, unité et seuils.</span></div>
+        <div class="capability"><strong>Positionner</strong><span>Organiser visuellement les actifs sur un canevas de ligne.</span></div>
+        <div class="capability"><strong>Relier</strong><span>Créer ou retirer les liens amont-aval; signaler une incompatibilité sur l’arête.</span></div>
+        <div class="capability"><strong>Supprimer</strong><span>Retirer une machine après confirmation sans laisser de relation orpheline.</span></div>
+      </div>
+
+      <div class="callout" style="margin-top:4mm">
+        <strong>Cas concret.</strong> Un nouveau capteur de vibration est installé sur un concasseur. L’administrateur ouvre « Modifier », ajoute le canal, renseigne l’unité et les seuils, puis enregistre. La carte, l’historique et le contexte de l’agent utilisent immédiatement cette nouvelle définition.
+      </div>
+    </div>
+    <footer class="page-footer"><strong>SANAD Industrie 4.0</strong><span>Configuration sans redéploiement du frontend</span><span>6 / 11</span></footer>
+  </section>
+
+  <section class="page">
+    <div class="page-body">
+      <p class="page-kicker">06 - Dossier équipement</p>
+      <h2>Chaque actif devient un dossier de décision partagé</h2>
+      <div class="section-rule"></div>
+
+      <div class="grid-2" style="grid-template-columns: 182mm 1fr; gap:6mm">
+        <figure style="height:121mm">
+          <img class="shot" src="assets/equipements.png" alt="Dossiers équipements SANAD">
+          <figcaption>Liste réelle des actifs avec recherche, état, capteurs et accès au détail.</figcaption>
+        </figure>
+
+        <div>
+          <div class="panel soft">
+            <h3>Une vue unique par machine</h3>
+            <ul class="bullet-list small">
+              <li>Identité, famille, état et position dans la ligne.</li>
+              <li>Dernières valeurs, unités, seuils et fraîcheur.</li>
+              <li>Historique exploitable pour comparer et diagnostiquer.</li>
+              <li>Incidents liés et chronologie de traitement.</li>
+              <li>Documents PDF, texte et procédures associés à l’actif.</li>
+              <li>Relations amont-aval utilisées pour l’analyse d’impact.</li>
+            </ul>
+          </div>
+
+          <figure style="height:54mm; margin-top:4mm">
+            <img class="shot" src="assets/edit-machine.png" alt="Modification d’une machine et de ses capteurs">
+          </figure>
+
+          <div class="callout" style="margin-top:4mm">
+            <strong>Conçu pour durer.</strong> Le bouton « Modifier » couvre les ajouts de capteurs après mise en service. La suppression est disponible avec confirmation pour éviter une action accidentelle.
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer class="page-footer"><strong>SANAD Industrie 4.0</strong><span>Référentiel vivant des actifs</span><span>7 / 11</span></footer>
+  </section>
+
+  <section class="page">
+    <div class="page-body">
+      <p class="page-kicker">07 - Incident & agent industriel</p>
+      <h2>L’assistance intervient sur preuve, au bon moment</h2>
+      <div class="section-rule"></div>
+
+      <div class="grid-2" style="gap:5mm">
+        <figure style="height:84mm">
+          <img class="shot" src="assets/incidents.png" alt="Gestion des incidents SANAD">
+          <figcaption>Registre d’incidents, priorité, actif concerné et état de traitement.</figcaption>
+        </figure>
+        <figure style="height:84mm">
+          <img class="shot" src="assets/agent.png" alt="Agent industriel flottant SANAD" style="object-position:top center">
+          <figcaption>Agent flottant: contexte de l’actif, outils consultés, confiance et réponse auditée.</figcaption>
+        </figure>
+      </div>
+
+      <div class="timeline">
+        <div class="timeline-step"><strong>1. Observer</strong><span>Analyse périodique toutes les 30 minutes et surveillance des nouvelles mesures.</span></div>
+        <div class="timeline-step"><strong>2. Déclencher</strong><span>Entrée automatique si un incident apparaît ou si une règle détecte un état non nominal.</span></div>
+        <div class="timeline-step"><strong>3. Enquêter</strong><span>Appel des outils: capteurs, graphiques, incidents, documents et topologie.</span></div>
+        <div class="timeline-step"><strong>4. Restituer</strong><span>Feedback contextualisé, niveau de confiance, preuves et action opérateur.</span></div>
+      </div>
+
+      <div class="grid-2" style="margin-top:4mm; gap:4mm">
+        <div class="callout">
+          <strong>434 exécutions enregistrées.</strong> La mémoire d’exécution permet de revoir le motif du déclenchement, les outils utilisés et le résultat obtenu.
+        </div>
+        <div class="callout warn">
+          <strong>Garde-fou essentiel.</strong> Si le modèle configuré n’est pas disponible, SANAD indique l’indisponibilité et ne fabrique pas une pseudo-réponse locale présentée comme une analyse IA.
+        </div>
+      </div>
+    </div>
+    <footer class="page-footer"><strong>SANAD Industrie 4.0</strong><span>Assistance outillée et traçable</span><span>8 / 11</span></footer>
+  </section>
+
+  <section class="page">
+    <div class="page-body">
+      <p class="page-kicker">08 - Jumeau numérique 3D</p>
+      <h2>Une vue spatiale connectée au même état industriel</h2>
+      <div class="section-rule"></div>
+
+      <div class="grid-2" style="grid-template-columns: 188mm 1fr; gap:6mm">
+        <figure style="height:128mm">
+          <img class="shot" src="assets/jumeau-3d.png" alt="Jumeau numérique 3D de la ligne SANAD">
+          <figcaption>Scène réelle testée sur ordinateur et mobile: machines, convoyage, états, sélection et inspection.</figcaption>
+        </figure>
+
+        <div>
+          <div class="panel soft">
+            <h3>Usage opérationnel</h3>
+            <ul class="bullet-list small">
+              <li>Vue plein écran et navigation caméra.</li>
+              <li>Sélection d’un actif et accès à son contexte.</li>
+              <li>Couleurs d’état cohérentes avec la supervision 2D.</li>
+              <li>Lecture visuelle des relations de la ligne.</li>
+              <li>Contrôle automatique des pixels du canvas pour éviter une scène vide.</li>
+            </ul>
+          </div>
+
+          <h3 style="margin-top:5mm">Poids du modèle 3D</h3>
+          <div class="reduction">
+            <div>
+              <div class="small muted" style="display:flex;justify-content:space-between;margin-bottom:1mm"><span>Avant: 7,07 Mo</span><span>Après: 1,93 Mo</span></div>
+              <div class="reduction-track"><div class="reduction-before"></div><div class="reduction-after"></div></div>
+            </div>
+            <div class="reduction-value">-72,6 %</div>
+          </div>
+
+          <div class="grid-2" style="gap:2.5mm">
+            <div class="metric-card"><strong>805 Ko</strong><span>transfert navigateur mesuré après compression</span></div>
+            <div class="metric-card"><strong>≈ stable</strong><span>cadrage, contraste et richesse visuelle vérifiés</span></div>
+          </div>
+
+          <div class="callout warn" style="margin-top:4mm">
+            <strong>Lecture honnête du test.</strong> Le chargement à froid observé à 4,7 s utilise un rendu WebGL logiciel sans accélération matérielle. Le volume réseau, lui, a bien été réduit et reste mesurable sur un poste réel.
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer class="page-footer"><strong>SANAD Industrie 4.0</strong><span>3D optimisée sans sacrifier la lisibilité</span><span>9 / 11</span></footer>
+  </section>
+
+  <section class="page">
+    <div class="page-body">
+      <p class="page-kicker">09 - Performance mesurée</p>
+      <h2>Les écrans critiques répondent plus vite sur un historique réel</h2>
+      <div class="section-rule"></div>
+      <p class="lead">Les mesures suivantes proviennent d’une exécution locale en mode production, avec 186 812 mesures en base. Elles servent de référence reproductible, pas de promesse contractuelle pour tous les réseaux et postes.</p>
+
+      <div class="grid-2" style="grid-template-columns: 1.08fr .92fr; gap:6mm">
+        <div>
+          <h3>API: comparaison avant / après</h3>
+          <table>
+            <thead><tr><th>Parcours</th><th>Avant</th><th>Après (p95)</th><th>Gain</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Vue analytique</strong><br><span class="micro muted">/analytics/overview</span></td><td>339,02 ms</td><td><strong>48,74 ms</strong></td><td style="color:var(--blue);font-weight:800">-85,6 %</td></tr>
+              <tr><td><strong>Scan capteurs</strong><br><span class="micro muted">/sensors/scan</span></td><td>347,53 ms</td><td><strong>28,50 ms</strong></td><td style="color:var(--blue);font-weight:800">-91,8 %</td></tr>
+              <tr><td>Chargement des actifs</td><td>-</td><td><strong>19,72 ms</strong></td><td>référence</td></tr>
+              <tr><td>État de disponibilité</td><td>-</td><td><strong>18,32 ms</strong></td><td>référence</td></tr>
+            </tbody>
+          </table>
+
+          <div class="callout" style="margin-top:5mm">
+            <strong>Pourquoi ce gain?</strong> PostgreSQL récupère désormais les dernières valeurs par canal via des parcours d’index ciblés, au lieu de reclasser tout l’historique à chaque rafraîchissement. La fenêtre de tendance charge uniquement les points utiles.
+          </div>
+
+          <h3 style="margin-top:5mm">Contrôles techniques ajoutés</h3>
+          <div class="check-grid">
+            <div class="check">Benchmark API scriptable, 30 échantillons par endpoint</div>
+            <div class="check">Audit navigateur automatisé des pages principales</div>
+            <div class="check">Compression GZip des réponses volumineuses</div>
+            <div class="check">Mesure Server-Timing côté backend</div>
+          </div>
+        </div>
+
+        <div class="panel soft">
+          <h3>Temps jusqu’à l’écran prêt</h3>
+          <p class="small muted">Mesure navigateur à 1600 × 1000, build de production authentifié.</p>
+
+          <div class="bar-row"><span>Incidents</span><div class="bar-track"><div class="bar-fill" style="width:66%"></div></div><strong>614 ms</strong></div>
+          <div class="bar-row"><span>Performance</span><div class="bar-track"><div class="bar-fill" style="width:67%"></div></div><strong>624 ms</strong></div>
+          <div class="bar-row"><span>Supervision</span><div class="bar-track"><div class="bar-fill" style="width:82%"></div></div><strong>770 ms</strong></div>
+          <div class="bar-row"><span>Équipements</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><strong>934 ms</strong></div>
+
+          <div class="grid-2" style="gap:2.5mm; margin-top:6mm">
+            <div class="metric-card"><strong>0</strong><span>image cassée sur les pages auditées</span></div>
+            <div class="metric-card"><strong>0</strong><span>débordement horizontal détecté</span></div>
+            <div class="metric-card"><strong>0</strong><span>erreur console pendant le parcours</span></div>
+            <div class="metric-card"><strong>0</strong><span>requête réseau échouée</span></div>
+          </div>
+
+          <p class="micro muted" style="margin-top:5mm">Le jumeau 3D est mesuré séparément car son initialisation dépend fortement du GPU et du pilote WebGL.</p>
+        </div>
+      </div>
+    </div>
+    <footer class="page-footer"><strong>SANAD Industrie 4.0</strong><span>Mesures reproductibles, résultats non simulés</span><span>10 / 11</span></footer>
+  </section>
+
+  <section class="page final-page">
+    <div class="page-body">
+      <p class="page-kicker">10 - Fiabilité, déploiement & prochaine décision</p>
+      <h2>Le produit est prêt pour un pilote raccordé; la mise en production exige quatre engagements</h2>
+      <div class="section-rule"></div>
+
+      <div class="grid-2" style="grid-template-columns: 1.05fr .95fr; gap:6mm">
+        <div>
+          <h3>Preuves de validation exécutées</h3>
+          <table>
+            <thead><tr><th>Couche</th><th>Contrôle</th><th>Résultat</th></tr></thead>
+            <tbody>
+              <tr><td>Backend</td><td>Tests fonctionnels et contrats API</td><td><span class="tag">39 / 39 validés</span></td></tr>
+              <tr><td>Frontend</td><td>TypeScript strict, lint et build production</td><td><span class="tag">Validés</span></td></tr>
+              <tr><td>Parcours</td><td>Shell responsive, opérations, éditeur, agent, présentation</td><td><span class="tag">Validés</span></td></tr>
+              <tr><td>Jumeau 3D</td><td>Desktop, mobile, cadrage et contrôle pixels canvas</td><td><span class="tag">Validés</span></td></tr>
+              <tr><td>Performance</td><td>API et navigateur sur build authentifié</td><td><span class="tag">Mesurée</span></td></tr>
+            </tbody>
+          </table>
+
+          <h3 style="margin-top:5mm">Modèle d’exploitation recommandé</h3>
+          <div class="grid-3">
+            <div class="panel soft"><strong>1. Pilote site</strong><p class="small muted no-margin" style="margin-top:1mm">Raccordement d’une ligne, validation des seuils et procédures avec les équipes.</p></div>
+            <div class="panel soft"><strong>2. Abonnement plateforme</strong><p class="small muted no-margin" style="margin-top:1mm">Accès logiciel, mises à jour, supervision technique et support.</p></div>
+            <div class="panel soft"><strong>3. Extension progressive</strong><p class="small muted no-margin" style="margin-top:1mm">Ajout de lignes, actifs, connecteurs et fonctions agent selon les besoins réels.</p></div>
+          </div>
+
+          <div class="callout" style="margin-top:4mm">
+            <strong>Valeur attendue, à mesurer sur site.</strong> Réduire le temps de recherche d’information, accélérer la qualification d’un incident et partager une seule lecture de l’état de la ligne. Aucun ROI chiffré n’est affirmé avant le pilote.
+          </div>
+        </div>
+
+        <div>
+          <h3>Conditions avant exposition publique permanente</h3>
+          <div class="risk"><strong>1. Flux terrain</strong><br><span class="small">Remettre en service le publisher distant et vérifier l’horodatage, les topics et les identifiants MQTT.</span></div>
+          <div class="risk" style="margin-top:2.5mm"><strong>2. Identités</strong><br><span class="small">Remplacer immédiatement le mot de passe temporaire admin/pass et gérer les secrets hors du dépôt Git.</span></div>
+          <div class="risk" style="margin-top:2.5mm"><strong>3. Hébergement</strong><br><span class="small">Utiliser un domaine, TLS et un reverse proxy durable; Dev Tunnels convient à une revue temporaire, pas à l’exploitation.</span></div>
+          <div class="risk" style="margin-top:2.5mm"><strong>4. Continuité</strong><br><span class="small">Planifier sauvegardes PostgreSQL, stockage documentaire, supervision des services et procédure de reprise.</span></div>
+
+          <div class="panel soft" style="margin-top:4mm">
+            <h3>Conclusion</h3>
+            <p class="small no-margin">SANAD a quitté le stade d’une maquette visuelle: les fonctions cœur utilisent les données et services réels, l’architecture est testée et les limites restantes sont nommées. La prochaine étape utile est un pilote instrumenté avec objectifs, référentiel de seuils et critères d’acceptation signés par le site.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="glossary">
+        <div><strong>MQTT</strong>Protocole léger qui transporte les mesures des machines.</div>
+        <div><strong>SSE</strong>Flux continu du serveur vers l’écran pour les mises à jour.</div>
+        <div><strong>Jumeau numérique</strong>Représentation reliée à l’état et aux données du procédé.</div>
+        <div><strong>API</strong>Contrat par lequel l’interface consulte et modifie les données.</div>
+      </div>
+    </div>
+    <footer class="page-footer"><strong>SANAD Industrie 4.0</strong><span>Prochaine étape: pilote industriel raccordé</span><span>11 / 11</span></footer>
+  </section>
+</body>
+</html>

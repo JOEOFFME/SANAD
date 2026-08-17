@@ -1,5 +1,4 @@
-import { API_BASE_URL } from "@/lib/config";
-import { apiRequest, ApiError } from "./client";
+import { apiRequest } from "./client";
 import type {
   AgentFeedbackResponse,
   AssetDocument,
@@ -27,29 +26,10 @@ export async function uploadAssetDocument({
   const formData = new FormData();
   formData.set("file", file);
   if (title) formData.set("title", title);
-
-  let response: Response;
-  try {
-    response = await fetch(
-      `${API_BASE_URL}/knowledge/assets/${assetId}/documents`,
-      { method: "POST", body: formData },
-    );
-  } catch (error) {
-    throw new ApiError("Le serveur SANAD est inaccessible.", 0, error);
-  }
-  if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as
-      | { detail?: unknown }
-      | null;
-    throw new ApiError(
-      typeof body?.detail === "string"
-        ? body.detail
-        : "Le document n’a pas pu être importé.",
-      response.status,
-      body?.detail,
-    );
-  }
-  return (await response.json()) as AssetDocument;
+  return apiRequest<AssetDocument>(
+    `/knowledge/assets/${assetId}/documents`,
+    { method: "POST", body: formData },
+  );
 }
 
 export const deleteAssetDocument = (

@@ -76,7 +76,7 @@ export function DocumentImport({ asset }: { asset: AssetOut }) {
   };
 
   return (
-    <section className="overflow-hidden rounded-md border border-slate-200 bg-white shadow-panel">
+    <section className="overflow-hidden rounded-lg border border-white bg-white shadow-[0_8px_30px_rgba(15,23,42,0.07)] ring-1 ring-inset ring-slate-200/80">
       <div className="border-b border-slate-200 px-4 py-3">
         <div className="flex items-center gap-2">
           <FileText className="size-4 text-brand" aria-hidden="true" />
@@ -91,7 +91,7 @@ export function DocumentImport({ asset }: { asset: AssetOut }) {
 
       <div className="p-4">
         <div
-          className="flex min-h-28 cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-center hover:border-blue-400 hover:bg-blue-50"
+          className="flex min-h-28 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50/80 px-4 py-4 text-center transition-colors hover:border-blue-400 hover:bg-blue-50"
           onClick={() => inputRef.current?.click()}
           onDragOver={(event) => event.preventDefault()}
           onDrop={handleDrop}
@@ -126,7 +126,7 @@ export function DocumentImport({ asset }: { asset: AssetOut }) {
         ) : null}
 
         {file ? (
-          <div className="mt-3 rounded-md border border-blue-200 bg-blue-50 p-3">
+          <div className="mt-3 rounded-lg border border-blue-200 bg-blue-50 p-3">
             <div className="flex items-center gap-3">
               <FileText className="size-5 shrink-0 text-brand" />
               <p className="min-w-0 flex-1 truncate text-xs font-bold text-slate-900">
@@ -146,7 +146,7 @@ export function DocumentImport({ asset }: { asset: AssetOut }) {
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               aria-label="Titre du document"
-              className="mt-3 h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm outline-none focus:border-blue-500"
+              className="mt-3 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:border-blue-500"
             />
             <button
               type="button"
@@ -154,7 +154,7 @@ export function DocumentImport({ asset }: { asset: AssetOut }) {
               onClick={() =>
                 upload.mutate({ assetId: asset.id, file, title: title.trim() })
               }
-              className="mt-3 inline-flex h-9 items-center gap-2 rounded-md bg-brand px-3 text-xs font-bold text-white hover:bg-brand-dark disabled:bg-slate-300"
+              className="mt-3 inline-flex h-10 items-center gap-2 rounded-lg bg-blue-600 px-3 text-xs font-semibold text-white hover:bg-blue-700 disabled:bg-slate-300"
             >
               {upload.isPending ? (
                 <LoaderCircle className="size-4 animate-spin" />

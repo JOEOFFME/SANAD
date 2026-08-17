@@ -5,25 +5,27 @@ import Link from "next/link";
 import {
   ArrowRightLeft,
   Box,
-  CircleGauge,
+  ChevronRight,
   Clock3,
   Factory,
   Filter,
+  Layers3,
+  Magnet,
   Minus,
   ShieldAlert,
-  Thermometer,
   TrendingDown,
   TrendingUp,
-  Waves,
+  Warehouse,
   type LucideIcon,
 } from "lucide-react";
-import type { AssetOut, LiveReading, SensorType } from "@/lib/api/types";
+import type { AssetOut, LiveReading } from "@/lib/api/types";
 import { getMachineImage } from "@/lib/machine-images";
+import { getSensorPresentation } from "@/lib/sensor-presentation";
 import { formatReading } from "@/lib/telemetry";
 
 interface EquipmentCardProps {
   asset: AssetOut;
-  readings: Partial<Record<SensorType, LiveReading>>;
+  readings: Partial<Record<string, LiveReading>>;
   connected: boolean;
 }
 
@@ -35,17 +37,11 @@ const assetPresentation: Record<
   conveyor: { icon: ArrowRightLeft, label: "Convoyeur" },
   crusher: { icon: Factory, label: "Concasseur" },
   screen: { icon: Filter, label: "Crible" },
+  feeder: { icon: Layers3, label: "Alimentateur" },
+  separator: { icon: Magnet, label: "Séparateur" },
+  stacker: { icon: ArrowRightLeft, label: "Stacker" },
+  silo: { icon: Warehouse, label: "Silo" },
 };
-
-const sensorPresentation: Array<{
-  type: SensorType;
-  label: string;
-  icon: LucideIcon;
-}> = [
-  { type: "vibration", label: "Vibration", icon: Waves },
-  { type: "temperature", label: "Température", icon: Thermometer },
-  { type: "throughput", label: "Débit", icon: CircleGauge },
-];
 
 const trendPresentation = {
   rising: { icon: TrendingUp, label: "En hausse" },
@@ -58,6 +54,12 @@ export function EquipmentCard({ asset, readings, connected }: EquipmentCardProps
     (reading): reading is LiveReading => Boolean(reading),
   );
   const hasData = liveReadings.length > 0;
+  const configuredChannels = asset.sensor_channels.filter(
+    (channel) => channel.enabled,
+  );
+  const missingChannels = configuredChannels.filter(
+    (channel) => !readings[channel.sensor_key],
+  ).length;
   const alarm = liveReadings.some((reading) => reading.anomaly);
   const cascadeRisk = liveReadings.some((reading) => reading.cascade_risk);
   const silent = liveReadings.some((reading) => reading.silent);
@@ -67,7 +69,7 @@ export function EquipmentCard({ asset, readings, connected }: EquipmentCardProps
       ? "alarm"
       : silent
         ? "offline"
-      : cascadeRisk
+      : cascadeRisk || (hasData && missingChannels > 0)
         ? "warning"
         : hasData
           ? "normal"
@@ -111,7 +113,7 @@ export function EquipmentCard({ asset, readings, connected }: EquipmentCardProps
     label: asset.asset_type,
   };
   const AssetIcon = assetType.icon;
-  const machineImage = getMachineImage(asset.asset_type);
+  const machineImage = getMachineImage(asset.image_key ?? asset.asset_type);
   const latestTimestamp = liveReadings
     .map((reading) => reading.timestamp)
     .sort()
@@ -119,10 +121,10 @@ export function EquipmentCard({ asset, readings, connected }: EquipmentCardProps
 
   return (
     <article
-      className={`flex min-h-[286px] flex-col overflow-hidden rounded-md border border-t-[3px] border-slate-200 bg-white shadow-panel ${statusPresentation.border}`}
+      className={`flex min-h-[286px] flex-col overflow-hidden rounded-lg border border-t-[3px] border-white bg-white shadow-[0_5px_20px_rgba(15,23,42,0.06)] ring-1 ring-inset ring-slate-200/80 transition-shadow hover:shadow-[0_10px_28px_rgba(15,23,42,0.1)] ${statusPresentation.border}`}
     >
-      <header className="flex min-h-[72px] items-center gap-3 border-b border-slate-200 px-4 py-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-700">
+      <header className="flex min-h-[72px] items-center gap-3 border-b border-slate-100 px-4 py-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
           <AssetIcon className="size-5" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
@@ -136,14 +138,14 @@ export function EquipmentCard({ asset, readings, connected }: EquipmentCardProps
           </h3>
         </div>
         <span
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded px-2 py-1 text-[10px] font-bold ${statusPresentation.badge}`}
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-[10px] font-bold ${statusPresentation.badge}`}
         >
           <span className={`size-1.5 rounded-full ${statusPresentation.dot}`} />
           {statusPresentation.label}
         </span>
       </header>
 
-      <div className="relative h-32 shrink-0 border-b border-slate-200 bg-[#edf3f8]">
+      <div className="relative h-32 shrink-0 border-b border-slate-100 bg-[#f3f6f9]">
         {machineImage ? (
           <Image
             src={machineImage}
@@ -159,21 +161,23 @@ export function EquipmentCard({ asset, readings, connected }: EquipmentCardProps
         )}
       </div>
 
-      <div className="flex-1 divide-y divide-slate-100 px-4">
-        {sensorPresentation.map(({ type, label, icon: SensorIcon }) => {
-          const reading = readings[type];
+      <div className="max-h-56 flex-1 divide-y divide-slate-100 overflow-y-auto px-4">
+        {configuredChannels.map((channel) => {
+          const reading = readings[channel.sensor_key];
+          const presentation = getSensorPresentation(channel.sensor_type);
+          const SensorIcon = presentation.icon;
           const trend = reading ? trendPresentation[reading.trend] : null;
           const TrendIcon = trend?.icon ?? Minus;
 
           return (
-            <div key={type} className="grid min-h-14 grid-cols-[1fr_auto] items-center gap-3">
+            <div key={channel.sensor_key} className="grid min-h-14 grid-cols-[1fr_auto] items-center gap-3">
               <div className="flex min-w-0 items-center gap-2.5">
                 <SensorIcon
                   className={`size-4 shrink-0 ${reading?.anomaly ? "text-red-600" : "text-slate-400"}`}
                   aria-hidden="true"
                 />
                 <span className="truncate text-xs font-medium text-slate-600">
-                  {label}
+                  {channel.label}
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -198,7 +202,7 @@ export function EquipmentCard({ asset, readings, connected }: EquipmentCardProps
         })}
       </div>
 
-      <footer className="flex min-h-10 items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-4 text-[10px] text-slate-500">
+      <footer className="flex min-h-11 items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/80 px-4 text-[10px] text-slate-500">
         <span className="flex min-w-0 items-center gap-1.5">
           <Clock3 className="size-3.5 shrink-0" aria-hidden="true" />
           <span className="truncate">
@@ -213,9 +217,9 @@ export function EquipmentCard({ asset, readings, connected }: EquipmentCardProps
         ) : (
           <Link
             href={`/equipements?asset=${asset.id}`}
-            className="shrink-0 font-bold text-brand hover:underline"
+            className="flex shrink-0 items-center gap-1 font-bold text-blue-700"
           >
-            Ouvrir
+            Ouvrir <ChevronRight className="size-3" />
           </Link>
         )}
       </footer>

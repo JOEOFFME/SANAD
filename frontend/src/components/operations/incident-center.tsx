@@ -94,13 +94,13 @@ export function IncidentCenter() {
   const critical = open.filter((incident) => incident.risk_level === "critical");
 
   return (
-    <div className="mx-auto w-full max-w-[1700px]">
-      <div className="mb-5">
-        <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase text-brand">
+    <div className="w-full">
+      <div className="mb-6">
+        <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-blue-700">
           <Wrench className="size-3.5" />
           Maintenance
         </div>
-        <h1 className="text-2xl font-bold text-slate-950 sm:text-[28px]">
+        <h1 className="text-2xl font-bold text-slate-950 sm:text-[26px]">
           Incidents et interventions
         </h1>
         <p className="mt-1 text-sm text-slate-500">
@@ -108,7 +108,7 @@ export function IncidentCenter() {
         </p>
       </div>
 
-      <section className="mb-4 grid border-y border-slate-200 bg-white sm:grid-cols-3">
+      <section className="mb-4 grid gap-3 sm:grid-cols-3">
         <Metric label="Incidents ouverts" value={open.length} icon={ShieldAlert} />
         <Metric
           label="À acquitter"
@@ -125,7 +125,7 @@ export function IncidentCenter() {
       </section>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <section className="min-w-0 overflow-hidden rounded-md border border-slate-200 bg-white shadow-panel">
+        <section className="min-w-0 overflow-hidden rounded-lg border border-white bg-white shadow-[0_8px_30px_rgba(15,23,42,0.07)] ring-1 ring-inset ring-slate-200/80">
           <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-2">
             <div>
               <h2 className="text-sm font-bold text-slate-950">
@@ -223,7 +223,7 @@ export function IncidentCenter() {
           ) : null}
         </section>
 
-        <aside className="self-start overflow-hidden rounded-md border border-slate-200 bg-white shadow-panel">
+        <aside className="self-start overflow-hidden rounded-lg border border-white bg-white shadow-[0_8px_30px_rgba(15,23,42,0.07)] ring-1 ring-inset ring-slate-200/80">
           <div className="border-b border-slate-200 px-4 py-3">
             <div className="flex items-center gap-2">
               <ClipboardPlus className="size-4 text-brand" />
@@ -251,7 +251,7 @@ export function IncidentCenter() {
               <select
                 value={assetId}
                 onChange={(event) => setAssetId(event.target.value)}
-                className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold outline-none focus:border-blue-500"
+                className="h-11 w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3 text-sm font-semibold outline-none focus:border-blue-500 focus:bg-white"
               >
                 {assets.data?.map((asset) => (
                   <option key={asset.id} value={asset.id}>
@@ -267,7 +267,7 @@ export function IncidentCenter() {
                 rows={5}
                 value={symptom}
                 onChange={(event) => setSymptom(event.target.value)}
-                className="w-full resize-none rounded-md border border-slate-300 p-3 text-sm outline-none focus:border-blue-500"
+                className="w-full resize-none rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-sm outline-none focus:border-blue-500 focus:bg-white"
                 placeholder="Décrire les faits observables…"
               />
             </FieldLabel>
@@ -277,7 +277,7 @@ export function IncidentCenter() {
                 onChange={(event) =>
                   setRisk(event.target.value as IncidentRisk)
                 }
-                className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm outline-none focus:border-blue-500"
+                className="h-11 w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3 text-sm outline-none focus:border-blue-500 focus:bg-white"
               >
                 {Object.entries(riskLabels).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -292,7 +292,7 @@ export function IncidentCenter() {
                 <input
                   value={assignee}
                   onChange={(event) => setAssignee(event.target.value)}
-                  className="h-10 w-full rounded-md border border-slate-300 pl-9 pr-3 text-sm outline-none focus:border-blue-500"
+                className="h-11 w-full rounded-lg border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-sm outline-none focus:border-blue-500 focus:bg-white"
                   placeholder="Équipe ou technicien"
                 />
               </div>
@@ -300,7 +300,7 @@ export function IncidentCenter() {
             <button
               type="submit"
               disabled={!assetId || symptom.trim().length < 5 || create.isPending}
-              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-brand px-4 text-sm font-bold text-white hover:bg-brand-dark disabled:bg-slate-300"
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:bg-slate-300"
             >
               {create.isPending ? (
                 <LoaderCircle className="size-4 animate-spin" />
@@ -445,12 +445,10 @@ function Metric({
   danger?: boolean;
 }) {
   return (
-    <div className="flex min-h-20 items-center gap-3 border-b border-slate-200 px-4 last:border-0 sm:border-b-0 sm:border-r">
-      <Icon
-        className={`size-5 ${
-          danger ? "text-red-600" : warning ? "text-amber-600" : "text-slate-400"
-        }`}
-      />
+    <div className="flex min-h-[88px] items-center gap-3 rounded-lg border border-white bg-white px-4 shadow-[0_3px_14px_rgba(15,23,42,0.06)] ring-1 ring-inset ring-slate-200/80">
+      <span className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${danger ? "bg-red-50 text-red-600" : warning ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-500"}`}>
+        <Icon className="size-5" />
+      </span>
       <div>
         <p className="text-xs text-slate-500">{label}</p>
         <p className="text-xl font-bold text-slate-950">{value}</p>

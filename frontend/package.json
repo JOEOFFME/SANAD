@@ -5,18 +5,31 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "capture:presentation": "node scripts/capture-presentation.mjs",
     "start": "next start",
     "lint": "eslint . --max-warnings=0",
+    "audit:performance": "node scripts/audit-performance.mjs",
+    "test:3d": "node scripts/verify-twin3d.mjs",
+    "test:editor": "node scripts/verify-dynamic-editor.mjs",
+    "test:shell": "node scripts/verify-friendly-shell.mjs",
+    "test:operations": "node scripts/verify-operations.mjs",
+    "test:health": "node scripts/verify-system-health.mjs",
+    "test:drift": "node scripts/verify-predictive-drift.mjs",
+    "test:presentation": "node scripts/verify-presentation.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@react-three/drei": "10.4.1",
+    "@react-three/fiber": "^9.6.1",
     "@tanstack/react-query": "5.62.16",
     "@xyflow/react": "^12.11.2",
     "lucide-react": "0.468.0",
-    "next": "15.5.20",
+    "next": "15.5.22",
     "react": "19.1.1",
     "react-dom": "19.1.1",
     "recharts": "^3.10.0",
+    "sharp": "0.35.3",
+    "three": "^0.179.1",
     "zustand": "5.0.2"
   },
   "devDependencies": {
@@ -27,12 +40,14 @@
     "@typescript-eslint/parser": "8.45.0",
     "autoprefixer": "10.4.20",
     "eslint": "8.57.1",
-    "eslint-config-next": "15.5.20",
-    "postcss": "8.5.10",
+    "eslint-config-next": "15.5.22",
+    "playwright-core": "1.55.1",
+    "postcss": "8.5.25",
     "tailwindcss": "3.4.17",
     "typescript": "5.7.2"
   },
   "overrides": {
-    "postcss": "8.5.10"
+    "postcss": "8.5.25",
+    "sharp": "$sharp"
   }
 }

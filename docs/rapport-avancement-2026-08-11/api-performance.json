@@ -1,0 +1,52 @@
+{
+  "generated_at": "2026-08-10T22:18:33.337437+00:00",
+  "base_url": "http://127.0.0.1:8000",
+  "samples_per_endpoint": 25,
+  "endpoints": [
+    {
+      "path": "/auth/config",
+      "status": 200,
+      "response_bytes": 16,
+      "median_ms": 5.26,
+      "p95_ms": 6.97,
+      "max_ms": 7.5,
+      "server_median_ms": 1.89
+    },
+    {
+      "path": "/ready",
+      "status": 200,
+      "response_bytes": 161,
+      "median_ms": 16.94,
+      "p95_ms": 20.41,
+      "max_ms": 22.42,
+      "server_median_ms": 13.33
+    },
+    {
+      "path": "/assets",
+      "status": 200,
+      "response_bytes": 9480,
+      "median_ms": 26.43,
+      "p95_ms": 31.17,
+      "max_ms": 79.47,
+      "server_median_ms": 22.07
+    },
+    {
+      "path": "/analytics/overview",
+      "status": 200,
+      "response_bytes": 1862,
+      "median_ms": 49.65,
+      "p95_ms": 56.17,
+      "max_ms": 57.46,
+      "server_median_ms": 45.5
+    },
+    {
+      "path": "/sensors/scan",
+      "status": 200,
+      "response_bytes": 2,
+      "median_ms": 28.85,
+      "p95_ms": 38.41,
+      "max_ms": 113.6,
+      "server_median_ms": 25.64
+    }
+  ]
+}

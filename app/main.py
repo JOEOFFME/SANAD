@@ -1,15 +1,18 @@
 from contextlib import asynccontextmanager
+from time import perf_counter
 from uuid import uuid4
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
 from app import models
 from app.config import settings
 from app.database import Base, SessionLocal, engine
 from app.logging_config import setup_logging
-from app.routers import analytics, assets, auth, dashboard, incidents, knowledge, sensors, system
+from app.agents.supervisor import start_agent_supervisor, stop_agent_supervisor
+from app.routers import agent, analytics, assets, auth, dashboard, incidents, knowledge, sensors, system
 from app.routers.dashboard import stop_dashboard_poller
 from app.services.auth import decode_access_token
 
@@ -27,7 +30,9 @@ async def lifespan(_: FastAPI):
         settings.app_version,
         settings.app_environment,
     )
+    await start_agent_supervisor()
     yield
+    await stop_agent_supervisor()
     await stop_dashboard_poller()
     engine.dispose()
     log.info("API stopped.")
@@ -41,19 +46,25 @@ app = FastAPI(
 )
 app.state.auth_enabled = settings.auth_enabled
 
+app.add_middleware(GZipMiddleware, minimum_size=1_000, compresslevel=5)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
 )
 
 
 @app.middleware("http")
 async def request_context(request: Request, call_next):
+    started_at = perf_counter()
     request_id = request.headers.get("X-Request-ID", str(uuid4()))
-    if settings.auth_enabled and not _is_public_path(request.url.path):
+    if (
+        settings.auth_enabled
+        and request.method != "OPTIONS"
+        and not _is_public_path(request.url.path)
+    ):
         authorization = request.headers.get("Authorization", "")
         if not authorization.startswith("Bearer "):
             return JSONResponse(
@@ -99,6 +110,9 @@ async def request_context(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Server-Timing"] = (
+        f"app;dur={(perf_counter() - started_at) * 1_000:.2f}"
+    )
     return response
 
 
@@ -110,6 +124,7 @@ app.include_router(sensors.router, prefix=settings.api_prefix)
 app.include_router(knowledge.router, prefix=settings.api_prefix)
 app.include_router(analytics.router, prefix=settings.api_prefix)
 app.include_router(dashboard.router, prefix=settings.api_prefix)
+app.include_router(agent.router, prefix=settings.api_prefix)
 
 
 @app.get("/", include_in_schema=False)
@@ -145,6 +160,8 @@ def _role_can_write(role: str, method: str, path: str) -> bool:
         if method == "POST":
             return role in {"operator", "maintenance"}
         return role == "maintenance"
+    if path == f"{settings.api_prefix}/agent/runs" and method == "POST":
+        return role in {"operator", "maintenance", "manager"}
     if "/knowledge/assets/" in path:
         return role == "maintenance"
     return False

@@ -19,15 +19,12 @@ import {
 } from "@/lib/api/assets";
 import { listIncidents } from "@/lib/api/incidents";
 import { listSensorReadings } from "@/lib/api/sensors";
-import { useLiveReadings } from "@/hooks/use-live-readings";
 import { selectLatestReadings } from "@/lib/telemetry";
 import { useLiveStore } from "@/stores/live-store";
-import { AgentFeedback } from "./agent-feedback";
 import { DocumentImport } from "./document-import";
 import { SensorHistoryChart } from "./sensor-history-chart";
 
 export function EquipmentBeta() {
-  useLiveReadings();
   const [selectedAssetId, setSelectedAssetId] = useState<number | null>(null);
   const readings = useLiveStore((state) => state.readings);
   const connectionStatus = useLiveStore((state) => state.connectionStatus);
@@ -116,13 +113,13 @@ export function EquipmentBeta() {
   const downstream = downstreamQuery.data ?? [];
 
   return (
-    <div className="mx-auto w-full max-w-[1700px]">
-      <div className="mb-5">
-        <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase text-brand">
+    <div className="w-full">
+      <div className="mb-6">
+        <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-blue-700">
           <Boxes className="size-3.5" aria-hidden="true" />
           Registre des actifs
         </div>
-        <h1 className="text-2xl font-bold text-slate-950 sm:text-[28px]">
+        <h1 className="text-2xl font-bold text-slate-950 sm:text-[26px]">
           Détail des équipements
         </h1>
         <p className="mt-1 text-sm text-slate-500">
@@ -136,7 +133,7 @@ export function EquipmentBeta() {
           <select
             value={selectedAsset.id}
             onChange={(event) => setSelectedAssetId(Number(event.target.value))}
-            className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900"
+            className="mt-1.5 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-900 shadow-sm"
           >
             {assetsQuery.data.map((asset) => (
               <option key={asset.id} value={asset.id}>
@@ -148,7 +145,7 @@ export function EquipmentBeta() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[245px_minmax(0,1fr)]">
-        <aside className="hidden self-start overflow-hidden rounded-md border border-slate-200 bg-white shadow-panel lg:block">
+        <aside className="hidden self-start overflow-hidden rounded-lg border border-white bg-white shadow-[0_8px_30px_rgba(15,23,42,0.07)] ring-1 ring-inset ring-slate-200/80 lg:block">
           <div className="border-b border-slate-200 px-3 py-3">
             <p className="text-xs font-bold text-slate-900">Équipements</p>
             <p className="mt-0.5 text-[11px] text-slate-500">
@@ -165,7 +162,7 @@ export function EquipmentBeta() {
                   key={asset.id}
                   type="button"
                   onClick={() => setSelectedAssetId(asset.id)}
-                  className={`flex min-h-12 w-full items-center gap-2 rounded-md px-2.5 text-left ${
+                  className={`flex min-h-12 w-full items-center gap-2 rounded-lg px-2.5 text-left ${
                     active ? "bg-blue-50 text-blue-950" : "text-slate-700 hover:bg-slate-50"
                   }`}
                   aria-pressed={active}
@@ -188,14 +185,14 @@ export function EquipmentBeta() {
         </aside>
 
         <main className="min-w-0">
-          <section className="mb-4 flex flex-col gap-4 border-y border-slate-300 bg-white px-4 py-4 sm:flex-row sm:items-center">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-700">
+          <section className="mb-4 flex flex-col gap-4 rounded-lg border border-white bg-white px-4 py-4 shadow-[0_4px_18px_rgba(15,23,42,0.06)] ring-1 ring-inset ring-slate-200/80 sm:flex-row sm:items-center">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
               <Factory className="size-6" aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-xs font-bold text-slate-500">{selectedAsset.code}</p>
-                <span className={`rounded px-2 py-1 text-[10px] font-bold ${status.className}`}>
+                <span className={`rounded-lg px-2 py-1 text-[10px] font-bold ${status.className}`}>
                   {status.label}
                 </span>
               </div>
@@ -218,10 +215,11 @@ export function EquipmentBeta() {
             <SensorHistoryChart
               readings={historyQuery.data?.items ?? []}
               liveReadings={selectedReadings}
+              sensorChannels={selectedAsset.sensor_channels}
               total={historyQuery.data?.total ?? 0}
             />
 
-            <section className="overflow-hidden rounded-md border border-slate-200 bg-white shadow-panel">
+            <section className="overflow-hidden rounded-lg border border-white bg-white shadow-[0_8px_30px_rgba(15,23,42,0.07)] ring-1 ring-inset ring-slate-200/80">
               <div className="border-b border-slate-200 px-4 py-3">
                 <div className="flex items-center gap-2">
                   <Network className="size-4 text-brand" aria-hidden="true" />
@@ -259,18 +257,8 @@ export function EquipmentBeta() {
             </section>
           </div>
 
-          <div className="mt-4 grid gap-4 xl:grid-cols-2">
+          <div className="mt-4">
             <DocumentImport key={`documents-${selectedAsset.id}`} asset={selectedAsset} />
-            <AgentFeedback
-              key={`feedback-${selectedAsset.id}`}
-              assetId={selectedAsset.id}
-              assetName={selectedAsset.name}
-              sensorSamples={historyQuery.data?.total ?? selectedReadings.length}
-              incidentCount={assetIncidents.length}
-              upstreamCount={upstream.length}
-              downstreamCount={downstream.length}
-              hasDocumentation={Boolean(selectedAsset.manual_ref)}
-            />
           </div>
         </main>
       </div>

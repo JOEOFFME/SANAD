@@ -1,5 +1,68 @@
 # SANADIndus — Progress Log
 
+## 11/08/2026 — Mise à niveau fiabilité opérationnelle
+
+## 12/08/2026 — Dérive prédictive et cycle de vie des actifs
+
+**Détection de dérive exploitable**
+
+- analyse robuste par pente Theil-Sen, cohérence directionnelle et confiance;
+- ETA de franchissement de seuil, sévérité et projection par canal;
+- refus explicite des prédictions sur historique insuffisant ou télémétrie ancienne;
+- endpoint `/analytics/drift`, panneau Performance et outil agent
+  `predict_sensor_drift`;
+- superviseur capable de déclencher une revue `drift` avec cooldown et mémoire.
+
+**Remplacement et suppression maîtrisés**
+
+- remplacement atomique d’un actif en conservant identité, topologie,
+  historique, incidents, documents et position;
+- suppression avec prévisualisation d’impact, motif obligatoire et confirmation
+  exacte du code machine;
+- journal `asset_lifecycle_events` pour les remplacements et suppressions;
+- 45 tests backend, test HTTP réel du cycle créer → remplacer → auditer →
+  supprimer, tests navigateur du dialogue de suppression et de la dérive.
+
+**Chaîne MQTT observable de bout en bout**
+
+- ajout d’un heartbeat persistant pour le subscriber avec états `connecting`,
+  `connected`, `disconnected`, `stale` et compteurs reçus/enregistrés/rejetés ;
+- nouveau statut authentifié `/system/status` distinguant API, PostgreSQL,
+  subscriber, publisher terrain, fraîcheur des mesures et agent ;
+- centre de santé accessible dans la barre supérieure, validé sur desktop et
+  mobile ;
+- un seul flux SSE global par navigateur, avec watchdog, backoff exponentiel,
+  jitter et reprise réseau automatique.
+
+**Ingestion et données durcies**
+
+- subscriber QoS 1 avec session MQTT durable, arrêt SIGTERM propre, payload
+  borné, unité/topic/timestamp validés et écriture transactionnelle ;
+- identifiants `sensor_readings` migrés en `BIGINT` ;
+- index unique `(asset_id, sensor_type, timestamp)` pour l’idempotence QoS ;
+- migration appliquée sans perte sur 186 812 mesures, après sauvegarde ciblée ;
+- smoke test réel broker → subscriber → PostgreSQL sans ajout de fausse mesure ;
+- rétention configurable par lots et worker Docker quotidien.
+
+**Sécurité et exploitation**
+
+- authentification obligatoire en production, secrets par défaut refusés ;
+- limitation des tentatives de connexion avec verrouillage temporaire ;
+- Mosquitto configuré pour la persistance et la file QoS ;
+- healthchecks Docker pour le broker et le subscriber ;
+- seed neuf désormais complet: actifs, capteurs, layouts et topologie, tout en
+  préservant les modifications d’un site existant ;
+- superviseur agent protégé contre les doublons multi-worker et badge limité à
+  l’état récent de chaque actif.
+
+**Validation:** 39 tests backend, `alembic check`, TypeScript strict, lint,
+build et parcours Playwright shell, opérations, éditeur, santé, présentation
+et jumeau 3D. Le modèle GLB réel (1,93 Mo) est contrôlé pixel par pixel sur
+desktop et mobile. Sur 30 appels par endpoint, le p95 API maximal mesuré est
+de 48,74 ms; les écrans métier sont prêts entre 614 et 934 ms sur le poste de
+test. Le subscriber est connecté; le publisher terrain externe reste
+silencieux, ce qui est maintenant indiqué séparément.
+
 ## Context
 Real client project for Sanad Mining (crushing line expansion) via SGS-Tech.
 Evolved from a hackathon MVP (formerly "RallyAI") into a production backend

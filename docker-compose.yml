@@ -5,7 +5,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-sanad}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devpass}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-sanaddb}
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -26,25 +26,51 @@ services:
       - mosquitto_data:/mosquitto/data
     ports:
       - "${MQTT_PORT:-1883}:1883"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mosquitto_sub -h localhost -u '${MQTT_USERNAME:-sanad_iot}' -P '${MQTT_PASSWORD:?Set MQTT_PASSWORD in .env}' -t '$$SYS/broker/version' -C 1 -W 3 >/dev/null",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
     restart: unless-stopped
 
   migrate:
     build:
       context: .
     environment: &backend_environment
-      DATABASE_URL: postgresql://${POSTGRES_USER:-sanad}:${POSTGRES_PASSWORD:-devpass}@database:5432/${POSTGRES_DB:-sanaddb}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-sanad}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@database:5432/${POSTGRES_DB:-sanaddb}
       APP_ENVIRONMENT: ${APP_ENVIRONMENT:-production}
-      AUTH_ENABLED: ${AUTH_ENABLED:-false}
-      AUTH_SECRET_KEY: ${AUTH_SECRET_KEY:-development-only-change-me-12345678}
+      AUTH_ENABLED: "true"
+      AUTH_SECRET_KEY: ${AUTH_SECRET_KEY:?Set AUTH_SECRET_KEY in .env}
       AUTO_CREATE_TABLES: "false"
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
       DOCUMENT_STORAGE_DIR: /app/data/documents
+      TELEMETRY_RETENTION_DAYS: ${TELEMETRY_RETENTION_DAYS:-30}
+      RETENTION_BATCH_SIZE: ${RETENTION_BATCH_SIZE:-10000}
+      RETENTION_RUN_INTERVAL_SECONDS: ${RETENTION_RUN_INTERVAL_SECONDS:-86400}
+      DRIFT_DETECTION_ENABLED: ${DRIFT_DETECTION_ENABLED:-true}
+      DRIFT_MIN_POINTS: ${DRIFT_MIN_POINTS:-12}
+      DRIFT_SAMPLE_POINTS: ${DRIFT_SAMPLE_POINTS:-180}
+      DRIFT_MIN_OBSERVATION_SECONDS: ${DRIFT_MIN_OBSERVATION_SECONDS:-120}
+      DRIFT_FORECAST_HOURS: ${DRIFT_FORECAST_HOURS:-24}
+      DRIFT_SCAN_INTERVAL_SECONDS: ${DRIFT_SCAN_INTERVAL_SECONDS:-60}
+      DRIFT_CONFIDENCE_THRESHOLD: ${DRIFT_CONFIDENCE_THRESHOLD:-0.62}
+      DRIFT_WATCH_CONFIDENCE: ${DRIFT_WATCH_CONFIDENCE:-0.42}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       MQTT_BROKER_HOST: broker
       MQTT_BROKER_PORT: 1883
       MQTT_TOPIC: ${MQTT_TOPIC:-sensors/#}
+      MQTT_SUBSCRIBER_ID: ${MQTT_SUBSCRIBER_ID:-sanad-primary}
+      MQTT_HEARTBEAT_INTERVAL_SECONDS: ${MQTT_HEARTBEAT_INTERVAL_SECONDS:-5}
+      MQTT_MAX_PAYLOAD_BYTES: ${MQTT_MAX_PAYLOAD_BYTES:-65536}
+      MQTT_FUTURE_TOLERANCE_SECONDS: ${MQTT_FUTURE_TOLERANCE_SECONDS:-300}
+      MQTT_KEEPALIVE_SECONDS: ${MQTT_KEEPALIVE_SECONDS:-60}
       MQTT_USERNAME: ${MQTT_USERNAME:-sanad_iot}
-      MQTT_PASSWORD: ${MQTT_PASSWORD:-change_me}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:?Set MQTT_PASSWORD in .env}
     command: ["sh", "-c", "python -m scripts.migrate && python -m clients.sanad.seed"]
     depends_on:
       database:
@@ -78,15 +104,31 @@ services:
       backend:
         condition: service_healthy
       broker:
-        condition: service_started
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-m", "scripts.check_subscriber_health"]
+      interval: 10s
+      timeout: 5s
+      retries: 4
+      start_period: 15s
+    restart: unless-stopped
+
+  retention:
+    build:
+      context: .
+    environment: *backend_environment
+    command: ["python", "-m", "data.maintenance.retention_worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     restart: unless-stopped
 
   frontend:
     build:
       context: ./frontend
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
-        NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL:-ws://localhost:8000}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-/api}
+        API_PROXY_TARGET: ${API_PROXY_TARGET:-http://backend:8000}
     ports:
       - "${FRONTEND_PORT:-3000}:3000"
     depends_on:

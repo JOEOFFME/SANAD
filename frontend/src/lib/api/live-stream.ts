@@ -1,20 +1,8 @@
-import { WS_BASE_URL } from "@/lib/config";
-import { AUTH_STORAGE_KEY } from "@/stores/auth-store";
+import { API_BASE_URL } from "@/lib/config";
 import type { LiveReading } from "./types";
 
 export function getLiveReadingsUrl(): string {
-  if (typeof window === "undefined") return `${WS_BASE_URL}/ws/live`;
-  try {
-    const session = JSON.parse(
-      sessionStorage.getItem(AUTH_STORAGE_KEY) ?? "null",
-    ) as { token?: string } | null;
-    const token = session?.token;
-    return token
-      ? `${WS_BASE_URL}/ws/live?token=${encodeURIComponent(token)}`
-      : `${WS_BASE_URL}/ws/live`;
-  } catch {
-    return `${WS_BASE_URL}/ws/live`;
-  }
+  return `${API_BASE_URL}/events/live`;
 }
 
 export function parseLiveReadings(message: string): LiveReading[] {
@@ -34,9 +22,11 @@ function isLiveReading(value: unknown): value is LiveReading {
     typeof reading.asset_code === "string" &&
     typeof reading.asset_name === "string" &&
     typeof reading.asset_type === "string" &&
-    ["vibration", "temperature", "throughput"].includes(
-      reading.sensor_type as string,
-    ) &&
+    typeof reading.sensor_type === "string" &&
+    typeof reading.sensor_label === "string" &&
+    typeof reading.sensor_category === "string" &&
+    typeof reading.normal_min === "number" &&
+    typeof reading.normal_max === "number" &&
     typeof reading.value === "number" &&
     typeof reading.unit === "string" &&
     typeof reading.timestamp === "string" &&

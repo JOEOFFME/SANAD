@@ -10,8 +10,10 @@ interface LiveState {
   readings: LiveReading[];
   connectionStatus: LiveConnectionStatus;
   lastMessageAt: string | null;
+  lastStreamAt: string | null;
   mergeReadings: (readings: LiveReading[]) => void;
   setConnectionStatus: (status: LiveConnectionStatus) => void;
+  markStreamActivity: () => void;
   reset: () => void;
 }
 
@@ -19,6 +21,7 @@ export const useLiveStore = create<LiveState>((set) => ({
   readings: [],
   connectionStatus: "connecting",
   lastMessageAt: null,
+  lastStreamAt: null,
   mergeReadings: (incoming) =>
     set((state) => {
       const byReading = new Map<string, LiveReading>();
@@ -35,10 +38,12 @@ export const useLiveStore = create<LiveState>((set) => ({
       return { readings, lastMessageAt: new Date().toISOString() };
     }),
   setConnectionStatus: (connectionStatus) => set({ connectionStatus }),
+  markStreamActivity: () => set({ lastStreamAt: new Date().toISOString() }),
   reset: () =>
     set({
       readings: [],
       connectionStatus: "disconnected",
       lastMessageAt: null,
+      lastStreamAt: null,
     }),
 }));

@@ -2,25 +2,21 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
-  Activity,
   AlertTriangle,
   Clock3,
-  Factory,
   Radio,
 } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { listAssets, listTopology } from "@/lib/api/assets";
 import { scanForAnomalies } from "@/lib/api/sensors";
 import { selectLatestReadings } from "@/lib/telemetry";
-import { useLiveReadings } from "@/hooks/use-live-readings";
 import { useLiveStore } from "@/stores/live-store";
-import { AlarmRail } from "./alarm-rail";
 import { EquipmentCard } from "./equipment-card";
 import { NextUpdateSection } from "./next-update-section";
-import { ProcessFlow, type TopologyLink } from "./process-flow";
+import { ProcessFlow } from "./process-flow";
 
 export function SupervisionDashboard() {
-  useLiveReadings();
+  const [selectedAssetId, setSelectedAssetId] = useState<number | null>(null);
   const readings = useLiveStore((state) => state.readings);
   const connectionStatus = useLiveStore((state) => state.connectionStatus);
   const lastMessageAt = useLiveStore((state) => state.lastMessageAt);
@@ -32,12 +28,7 @@ export function SupervisionDashboard() {
 
   const topologyQuery = useQuery({
     queryKey: ["topology"],
-    queryFn: async (): Promise<TopologyLink[]> =>
-      (await listTopology()).map((edge) => ({
-        source: edge.from_asset_id,
-        target: edge.to_asset_id,
-        relation: edge.relation,
-      })),
+    queryFn: listTopology,
   });
 
   const anomaliesQuery = useQuery({
@@ -57,7 +48,14 @@ export function SupervisionDashboard() {
       Object.values(assetReadings).filter((reading) => reading?.silent).length,
     0,
   );
-  const activeChannels = latestChannels - silentChannels;
+  const expectedChannels = (assetsQuery.data ?? []).reduce(
+    (count, asset) =>
+      count + asset.sensor_channels.filter((channel) => channel.enabled).length,
+    0,
+  );
+  const missingChannels = Math.max(0, expectedChannels - latestChannels);
+  const unavailableChannels = silentChannels + missingChannels;
+  const activeChannels = Math.max(0, latestChannels - silentChannels);
   const findings = anomaliesQuery.data ?? [];
   const connected = connectionStatus === "connected";
   const lineState = !connected
@@ -68,28 +66,29 @@ export function SupervisionDashboard() {
       ? { label: "En attente de télémétrie", tone: "waiting" as const }
       : activeChannels === 0
         ? { label: "Capteurs silencieux", tone: "danger" as const }
-        : silentChannels > 0
+        : unavailableChannels > 0
           ? { label: "Télémétrie partielle", tone: "warning" as const }
       : findings.length > 0
         ? { label: "Attention requise", tone: "warning" as const }
         : { label: "Production nominale", tone: "normal" as const };
 
-  const toneStyles = {
-    normal: "border-blue-200 bg-blue-50 text-blue-800",
-    warning: "border-amber-200 bg-amber-50 text-amber-800",
-    danger: "border-red-200 bg-red-50 text-red-800",
-    waiting: "border-sky-200 bg-sky-50 text-sky-800",
-  }[lineState.tone];
+  const selectedAsset = assetsQuery.data?.find(
+    (asset) => asset.id === selectedAssetId,
+  );
+
+  function selectAsset(assetId: number | null) {
+    setSelectedAssetId(assetId);
+  }
 
   return (
-    <div className="mx-auto w-full max-w-[1800px]">
-      <div className="mb-5 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+    <div className="w-full">
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase text-brand">
+          <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-blue-700">
             <Radio className="size-3.5" aria-hidden="true" />
             Temps réel
           </div>
-          <h1 className="text-2xl font-bold text-slate-950 sm:text-[28px]">
+          <h1 className="text-2xl font-bold text-slate-950 sm:text-[26px]">
             Supervision en direct
           </h1>
           <p className="mt-1 text-sm text-slate-500">
@@ -97,58 +96,20 @@ export function SupervisionDashboard() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-          <span
-            className={`size-2 rounded-full ${connected ? "bg-blue-500" : "bg-red-500"}`}
-          />
-          {connected && activeChannels > 0
-            ? "Télémétrie active"
-            : connected
-              ? "Canal connecté · mesures absentes"
-              : "Télémétrie déconnectée"}
+        <div className="flex w-fit items-center gap-2 rounded-lg border border-white bg-white/80 px-3 py-2 text-xs font-semibold text-slate-600 shadow-sm backdrop-blur-xl">
+          <span className={`size-2 rounded-full ${lineState.tone === "normal" ? "bg-emerald-500" : lineState.tone === "warning" ? "bg-amber-500" : "bg-red-500"}`} />
+          {lineState.label}
         </div>
       </div>
 
-      <section
-        className="mb-4 grid border-y border-slate-200 bg-white sm:grid-cols-2 xl:grid-cols-[1.4fr_repeat(3,1fr)]"
-        aria-label="État opérationnel"
-      >
-        <div className="flex min-h-20 items-center gap-3 border-b border-slate-200 px-4 sm:border-r xl:border-b-0">
-          <span className={`flex size-10 items-center justify-center rounded-md border ${toneStyles}`}>
-            <Activity className="size-5" aria-hidden="true" />
-          </span>
-          <div>
-            <p className="text-xs font-medium text-slate-500">État de la ligne</p>
-            <p className="text-sm font-bold text-slate-950">{lineState.label}</p>
-          </div>
-        </div>
-
-        <StatusMetric
-          icon={Factory}
-          label="Équipements"
-          value={assetsQuery.data ? String(assetsQuery.data.length) : "--"}
-        />
-        <StatusMetric
-          icon={Radio}
-          label="Canaux actifs"
-          value={`${activeChannels} / ${latestChannels || 21}`}
-        />
-        <StatusMetric
-          icon={AlertTriangle}
-          label="Alarmes"
-          value={String(findings.length)}
-          warning={findings.length > 0}
-        />
-      </section>
-
-      <section className="overflow-hidden rounded-md border border-slate-300 bg-white shadow-panel">
-        <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4">
+      <section className="overflow-hidden rounded-lg border border-white bg-white shadow-[0_8px_30px_rgba(15,23,42,0.07)] ring-1 ring-inset ring-slate-200/80">
+        <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 sm:px-5">
           <div>
             <h2 className="text-sm font-bold text-slate-950">Synoptique du procédé</h2>
             <p className="text-xs text-slate-500">Flux matière et état des équipements</p>
           </div>
           <div className="flex items-center gap-4 text-[11px] font-semibold text-slate-600">
-            <Legend color="bg-blue-500" label="Nominal" />
+            <Legend color="bg-emerald-500" label="Nominal" />
             <Legend color="bg-amber-500" label="Risque" />
             <Legend color="bg-red-500" label="Alarme" />
             <span className="hidden items-center gap-1.5 text-slate-500 sm:flex">
@@ -164,7 +125,7 @@ export function SupervisionDashboard() {
           </div>
         </div>
 
-        <div className="grid xl:grid-cols-[minmax(0,1fr)_310px]">
+        <div className="grid xl:grid-cols-[minmax(0,1fr)_380px]">
           <div className="min-w-0">
             {assetsQuery.isError || topologyQuery.isError ? (
               <div className="flex h-[560px] flex-col items-center justify-center bg-slate-100 px-6 text-center">
@@ -180,6 +141,7 @@ export function SupervisionDashboard() {
                 links={topologyQuery.data}
                 readings={latestReadings}
                 connected={connected}
+                onSelectAsset={selectAsset}
               />
             ) : (
               <div className="flex h-[560px] items-center justify-center bg-slate-100 text-sm text-slate-500">
@@ -187,59 +149,47 @@ export function SupervisionDashboard() {
               </div>
             )}
           </div>
-          <AlarmRail
-            findings={findings}
-            loading={anomaliesQuery.isPending}
-            error={anomaliesQuery.isError}
-            silentChannels={silentChannels}
-          />
+          <aside className="border-t border-slate-200 bg-slate-50/70 p-4 xl:border-l xl:border-t-0">
+            {selectedAsset ? (
+              <div>
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-blue-700">
+                      Machine sélectionnée
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Détails temps réel
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => selectAsset(null)}
+                    className="rounded-md px-2 py-1 text-[11px] font-semibold text-slate-500 hover:bg-white hover:text-slate-900"
+                  >
+                    Fermer
+                  </button>
+                </div>
+                <EquipmentCard
+                  asset={selectedAsset}
+                  readings={latestReadings.get(selectedAsset.id) ?? {}}
+                  connected={connected}
+                />
+              </div>
+            ) : (
+              <div className="flex min-h-[320px] flex-col items-center justify-center px-6 text-center xl:min-h-[680px]">
+                <span className="mb-3 flex size-11 items-center justify-center rounded-full bg-blue-100 text-blue-700">
+                  <Radio className="size-5" aria-hidden="true" />
+                </span>
+                <p className="text-sm font-bold text-slate-900">
+                  Sélectionnez une machine
+                </p>
+                <p className="mt-1 max-w-[220px] text-xs leading-5 text-slate-500">
+                  Cliquez sur une image dans le synoptique pour afficher ses capteurs et son état.
+                </p>
+              </div>
+            )}
+          </aside>
         </div>
-      </section>
-
-      <section
-        id="equipment-cards"
-        className="mt-7 scroll-mt-20"
-        aria-labelledby="equipment-heading"
-      >
-        <div className="mb-3 flex items-end justify-between gap-4 border-b border-slate-200 pb-3">
-          <div>
-            <h2 id="equipment-heading" className="text-base font-bold text-slate-950">
-              État des équipements
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Mesures, tendances et exposition opérationnelle
-            </p>
-          </div>
-          <p className="text-xs font-semibold text-slate-500">
-            {assetsQuery.data?.length ?? 0} équipements
-          </p>
-        </div>
-
-        {assetsQuery.isError ? (
-          <div className="flex min-h-40 items-center justify-center rounded-md border border-red-200 bg-red-50 px-5 text-sm font-semibold text-red-800">
-            Les cartes équipements ne sont pas disponibles.
-          </div>
-        ) : assetsQuery.data ? (
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-            {assetsQuery.data.map((asset) => (
-              <EquipmentCard
-                key={asset.id}
-                asset={asset}
-                readings={latestReadings.get(asset.id) ?? {}}
-                connected={connected}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-            {[0, 1, 2, 3].map((item) => (
-              <div
-                key={item}
-                className="h-[286px] animate-pulse rounded-md bg-slate-200"
-              />
-            ))}
-          </div>
-        )}
       </section>
 
       <NextUpdateSection
@@ -247,30 +197,6 @@ export function SupervisionDashboard() {
         connectionStatus={connectionStatus}
         channelCount={latestChannels}
       />
-    </div>
-  );
-}
-
-interface StatusMetricProps {
-  icon: typeof Factory;
-  label: string;
-  value: string;
-  warning?: boolean;
-}
-
-function StatusMetric({ icon: Icon, label, value, warning = false }: StatusMetricProps) {
-  return (
-    <div className="flex min-h-20 items-center gap-3 border-b border-slate-200 px-4 last:border-b-0 sm:border-r sm:[&:nth-child(3)]:border-r-0 xl:border-b-0 xl:[&:nth-child(3)]:border-r xl:last:border-r-0">
-      <Icon
-        className={`size-5 ${warning ? "text-amber-600" : "text-slate-400"}`}
-        aria-hidden="true"
-      />
-      <div>
-        <p className="text-xs font-medium text-slate-500">{label}</p>
-        <p className={`text-lg font-bold ${warning ? "text-amber-700" : "text-slate-950"}`}>
-          {value}
-        </p>
-      </div>
     </div>
   );
 }

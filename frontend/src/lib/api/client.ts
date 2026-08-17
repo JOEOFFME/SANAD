@@ -33,7 +33,11 @@ export async function apiRequest<T>(
       sessionStorage.removeItem(AUTH_STORAGE_KEY);
     }
   }
-  if (init.body && !headers.has("Content-Type")) {
+  if (
+    init.body &&
+    !(init.body instanceof FormData) &&
+    !headers.has("Content-Type")
+  ) {
     headers.set("Content-Type", "application/json");
   }
 

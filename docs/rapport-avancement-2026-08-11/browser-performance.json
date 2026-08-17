@@ -1,0 +1,81 @@
+{
+  "generatedAt": "2026-08-10T22:16:15.415Z",
+  "appUrl": "http://127.0.0.1:3000",
+  "pages": [
+    {
+      "name": "supervision",
+      "readyMs": 726,
+      "responseStartMs": 14,
+      "domContentLoadedMs": 70,
+      "loadMs": 119,
+      "firstContentfulPaintMs": 104,
+      "transferKb": 341,
+      "resourceCount": 43,
+      "domNodes": 1386,
+      "brokenImages": 0,
+      "horizontalOverflow": false,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "name": "equipements",
+      "readyMs": 985,
+      "responseStartMs": 14,
+      "domContentLoadedMs": 140,
+      "loadMs": 140,
+      "firstContentfulPaintMs": 180,
+      "transferKb": 33,
+      "resourceCount": 39,
+      "domNodes": 471,
+      "brokenImages": 0,
+      "horizontalOverflow": false,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "name": "incidents",
+      "readyMs": 861,
+      "responseStartMs": 12,
+      "domContentLoadedMs": 194,
+      "loadMs": 195,
+      "firstContentfulPaintMs": 196,
+      "transferKb": 19,
+      "resourceCount": 34,
+      "domNodes": 275,
+      "brokenImages": 0,
+      "horizontalOverflow": false,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "name": "performance",
+      "readyMs": 671,
+      "responseStartMs": 13,
+      "domContentLoadedMs": 61,
+      "loadMs": 63,
+      "firstContentfulPaintMs": 76,
+      "transferKb": 19,
+      "resourceCount": 34,
+      "domNodes": 362,
+      "brokenImages": 0,
+      "horizontalOverflow": false,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "name": "jumeau-3d",
+      "readyMs": 9038,
+      "responseStartMs": 20,
+      "domContentLoadedMs": 55,
+      "loadMs": 57,
+      "firstContentfulPaintMs": 72,
+      "transferKb": 805,
+      "resourceCount": 40,
+      "domNodes": 452,
+      "brokenImages": 0,
+      "horizontalOverflow": false,
+      "errors": [],
+      "failedRequests": []
+    }
+  ]
+}

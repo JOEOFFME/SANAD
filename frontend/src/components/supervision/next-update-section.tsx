@@ -20,7 +20,7 @@ export function NextUpdateSection({
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 100);
+    const timer = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -58,12 +58,12 @@ export function NextUpdateSection({
 
   return (
     <section
-      className="mt-7 border-y border-slate-300 bg-white"
+      className="mt-7 overflow-hidden rounded-lg border border-white bg-white shadow-[0_5px_20px_rgba(15,23,42,0.06)] ring-1 ring-inset ring-slate-200/80"
       aria-labelledby="next-update-heading"
     >
       <div className="grid min-h-36 lg:grid-cols-[minmax(280px,0.8fr)_1.7fr]">
-        <div className="flex flex-col justify-center border-b border-slate-200 px-5 py-5 lg:border-b-0 lg:border-r">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase text-brand">
+        <div className="flex flex-col justify-center border-b border-slate-200 bg-slate-50/60 px-5 py-5 lg:border-b-0 lg:border-r">
+          <div className="flex items-center gap-2 text-xs font-semibold text-blue-700">
             <RefreshCw className="size-3.5" aria-hidden="true" />
             Cycle télémétrique
           </div>
@@ -86,8 +86,8 @@ export function NextUpdateSection({
             aria-valuenow={Math.round(progress)}
           >
             <div
-              className={`h-full rounded-full transition-[width] duration-100 ${
-                connected ? "bg-brand" : "bg-slate-400"
+              className={`h-full rounded-full transition-[width] duration-200 ${
+              connected ? "bg-blue-600" : "bg-slate-400"
               }`}
               style={{ width: `${progress}%` }}
             />
@@ -134,7 +134,7 @@ function UpdateMetric({ icon: Icon, label, value, active = false }: UpdateMetric
   return (
     <div className="flex min-h-28 items-center gap-3 border-b border-slate-200 px-5 py-4 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0">
       <span
-        className={`flex size-9 shrink-0 items-center justify-center rounded-md ${
+        className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${
           active ? "bg-blue-50 text-blue-700" : "bg-slate-100 text-slate-500"
         }`}
       >

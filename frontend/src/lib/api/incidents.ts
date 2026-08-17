@@ -15,11 +15,11 @@ export const listIncidents = (filters?: {
     params.set("acknowledged", String(filters.acknowledged));
   }
   const query = params.size ? `?${params}` : "";
-  return apiRequest<IncidentOut[]>(`/incidents/${query}`);
+  return apiRequest<IncidentOut[]>(`/incidents${query}`);
 };
 
 export const createIncident = (payload: IncidentIn): Promise<IncidentOut> =>
-  apiRequest<IncidentOut>("/incidents/", {
+  apiRequest<IncidentOut>("/incidents", {
     method: "POST",
     body: JSON.stringify(payload),
   });

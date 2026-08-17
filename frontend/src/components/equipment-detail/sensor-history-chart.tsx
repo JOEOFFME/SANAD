@@ -1,7 +1,7 @@
 "use client";
 
-import { Activity, CircleGauge, Thermometer, Waves } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Activity } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CartesianGrid,
   Line,
@@ -13,34 +13,39 @@ import {
 } from "recharts";
 import type {
   LiveReading,
+  SensorChannelOut,
   SensorReadingOut,
-  SensorType,
 } from "@/lib/api/types";
+import { getSensorPresentation } from "@/lib/sensor-presentation";
 
 interface SensorHistoryChartProps {
   readings: SensorReadingOut[];
   liveReadings: LiveReading[];
+  sensorChannels: SensorChannelOut[];
   total: number;
 }
-
-const sensors = [
-  { type: "vibration" as const, label: "Vibration", icon: Waves },
-  { type: "temperature" as const, label: "Température", icon: Thermometer },
-  { type: "throughput" as const, label: "Débit", icon: CircleGauge },
-];
-
-const normalRanges: Record<SensorType, [number, number]> = {
-  vibration: [2, 6],
-  temperature: [40, 75],
-  throughput: [80, 150],
-};
 
 export function SensorHistoryChart({
   readings,
   liveReadings,
+  sensorChannels,
   total,
 }: SensorHistoryChartProps) {
-  const [sensorType, setSensorType] = useState<SensorType>("vibration");
+  const activeChannels = useMemo(
+    () => sensorChannels.filter((channel) => channel.enabled),
+    [sensorChannels],
+  );
+  const [sensorType, setSensorType] = useState(
+    activeChannels[0]?.sensor_key ?? "vibration",
+  );
+  useEffect(() => {
+    if (!activeChannels.some((channel) => channel.sensor_key === sensorType)) {
+      setSensorType(activeChannels[0]?.sensor_key ?? "vibration");
+    }
+  }, [activeChannels, sensorType]);
+  const selectedChannel =
+    activeChannels.find((channel) => channel.sensor_key === sensorType) ??
+    activeChannels[0];
   const sensorReadings = useMemo(
     () =>
       readings
@@ -54,7 +59,8 @@ export function SensorHistoryChart({
     .filter((reading) => reading.sensor_type === sensorType)
     .sort((left, right) => left.timestamp.localeCompare(right.timestamp))
     .at(-1);
-  const [normalLow, normalHigh] = normalRanges[sensorType];
+  const normalLow = selectedChannel?.normal_min ?? liveLatest?.normal_min ?? 0;
+  const normalHigh = selectedChannel?.normal_max ?? liveLatest?.normal_max ?? 1;
   const chartData = sensorReadings.map((reading, index) => ({
     sample: index,
     time: reading.timestamp.slice(11, 19),
@@ -63,7 +69,7 @@ export function SensorHistoryChart({
   }));
 
   return (
-    <section className="overflow-hidden rounded-md border border-slate-200 bg-white shadow-panel">
+    <section className="overflow-hidden rounded-lg border border-white bg-white shadow-[0_8px_30px_rgba(15,23,42,0.07)] ring-1 ring-inset ring-slate-200/80">
       <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-2">
         <div>
           <div className="flex items-center gap-2">
@@ -74,25 +80,29 @@ export function SensorHistoryChart({
             {total.toLocaleString("fr-FR")} mesures enregistrées
           </p>
         </div>
-        <div className="flex rounded-md border border-slate-200 bg-slate-50 p-1">
-          {sensors.map(({ type, label, icon: Icon }) => (
+        <div className="flex rounded-lg bg-slate-100 p-1 ring-1 ring-inset ring-slate-200">
+          {activeChannels.map((channel) => {
+            const presentation = getSensorPresentation(channel.sensor_type);
+            const Icon = presentation.icon;
+            return (
             <button
-              key={type}
+              key={channel.sensor_key}
               type="button"
-              onClick={() => setSensorType(type)}
+              onClick={() => setSensorType(channel.sensor_key)}
               className={`flex size-8 items-center justify-center rounded text-xs font-semibold sm:h-8 sm:w-auto sm:gap-1.5 sm:px-2.5 ${
-                sensorType === type
+                sensorType === channel.sensor_key
                   ? "bg-white text-brand shadow-sm"
                   : "text-slate-500 hover:text-slate-900"
               }`}
-              title={label}
-              aria-label={label}
-              aria-pressed={sensorType === type}
+              title={channel.label}
+              aria-label={channel.label}
+              aria-pressed={sensorType === channel.sensor_key}
             >
               <Icon className="size-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">{label}</span>
+              <span className="hidden sm:inline">{channel.label}</span>
             </button>
-          ))}
+            );
+          })}
         </div>
       </div>
 
@@ -155,7 +165,7 @@ export function SensorHistoryChart({
                 labelFormatter={(value) => chartData[Number(value)]?.time ?? ""}
                 formatter={(value) => [
                   `${Number(value).toLocaleString("fr-FR")} ${latest?.unit ?? ""}`,
-                  sensors.find((sensor) => sensor.type === sensorType)?.label ?? sensorType,
+                  selectedChannel?.label ?? sensorType,
                 ]}
               />
               <Line
