@@ -72,10 +72,19 @@ action opérateur dans l’interface.
 
 ## Rapport d'avancement
 
+Le rapport complet de référence du projet, rédigé en LaTeX et compilé en PDF,
+est disponible dans
+[`docs/Rapport_complet_SANAD_2026-08-17.pdf`](docs/Rapport_complet_SANAD_2026-08-17.pdf).
+Sa source et ses instructions de compilation sont dans
+[`docs/rapport-complet-2026-08-17/`](docs/rapport-complet-2026-08-17/).
+
 Le rapport illustré de la validation du 11 août 2026 est disponible dans
 [`docs/Rapport_avancement_SANAD_2026-08-11.pdf`](docs/Rapport_avancement_SANAD_2026-08-11.pdf).
 Ses captures, benchmarks et source A4 sont conservés dans
 [`docs/rapport-avancement-2026-08-11/`](docs/rapport-avancement-2026-08-11/).
+
+La présentation commerciale courte reste séparée du rapport et se consulte
+dans l'application via `/presentation`.
 
 ## Prérequis
 

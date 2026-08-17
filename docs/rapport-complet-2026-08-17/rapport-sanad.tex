@@ -1,0 +1,304 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{parskip}
+\usepackage{lmodern}
+
+\definecolor{sanadblue}{HTML}{116BC8}
+\definecolor{sanadnavy}{HTML}{102235}
+\definecolor{sanadgreen}{HTML}{16845A}
+\definecolor{sanadamber}{HTML}{A96800}
+\definecolor{sanadred}{HTML}{B6323C}
+\definecolor{softblue}{HTML}{E9F3FF}
+\definecolor{softgreen}{HTML}{E9F8F0}
+\definecolor{softamber}{HTML}{FFF5DF}
+\hypersetup{colorlinks=true,linkcolor=sanadblue,urlcolor=sanadblue,pdftitle={Rapport complet SANAD Industrie 4.0}}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\textbf{SANAD Industrie 4.0}}
+\rhead{Rapport complet -- 17 août 2026}
+\cfoot{\thepage}
+\setlist[itemize]{leftmargin=*,itemsep=2pt,topsep=2pt}
+\setlist[enumerate]{leftmargin=*,itemsep=3pt,topsep=2pt}
+\newcommand{\axis}[1]{\subsection*{#1}\addcontentsline{toc}{subsection}{#1}}
+\newcommand{\status}[2]{\textcolor{#1}{\textbf{#2}}}
+\newcommand{\screen}[2]{\begin{figure}[h]\centering\includegraphics[width=\linewidth,height=6cm,keepaspectratio]{#1}\caption{#2}\end{figure}}
+\newtcolorbox{decision}{colback=softblue,colframe=sanadblue,boxrule=0.5pt,arc=2pt}
+\newtcolorbox{success}{colback=softgreen,colframe=sanadgreen,boxrule=0.5pt,arc=2pt}
+\newtcolorbox{attention}{colback=softamber,colframe=sanadamber,boxrule=0.5pt,arc=2pt}
+
+\begin{document}
+\begin{titlepage}
+\centering
+\vspace*{1.5cm}
+\includegraphics[width=3cm]{../rapport-avancement-2026-08-11/assets/logo.png}\par
+\vspace{1cm}
+{\color{sanadnavy}\Huge\bfseries SANAD Industrie 4.0\par}
+\vspace{0.4cm}
+{\color{sanadblue}\LARGE Rapport complet du projet\par}
+\vspace{1cm}
+{\Large Vision produit, architecture, réalisation et plan d'industrialisation\par}
+\vfill
+\begin{success}
+\centering\large
+Une plateforme de supervision industrielle qui transforme les mesures,\\
+les relations de procédé et la documentation en décisions traçables.
+\end{success}
+\vfill
+{\large Version de référence : 17 août 2026\par}
+{\large Document séparé de la présentation commerciale\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{Résumé exécutif}
+SANAD est une plateforme Industrie 4.0 destinée aux lignes de production et de
+traitement. Elle connecte les actifs industriels, les capteurs, les incidents,
+la documentation et les relations amont--aval dans une vue commune. Le produit
+est conçu pour trois utilisateurs : l'opérateur de salle de contrôle,
+l'ingénieur maintenance et le responsable d'usine.
+
+\begin{decision}
+\textbf{Promesse centrale.} En moins de dix secondes, l'opérateur doit savoir
+si la ligne est nominale, quelle machine mérite son attention, si la donnée est
+fraîche et quelle action est raisonnable. Le détail complet reste disponible
+au clic, sans surcharger l'écran principal.
+\end{decision}
+
+\begin{tabularx}{\textwidth}{X X X}
+\toprule
+\textbf{Voir} & \textbf{Comprendre} & \textbf{Agir}\\
+\midrule
+Synoptique 2D, états couleur, télémétrie et jumeau 3D. & Historique capteur,
+incidents, topologie et procédures liées à l'actif. & Diagnostic contextualisé,
+maintenance planifiée et changements d'actifs audités.\\
+\bottomrule
+\end{tabularx}
+
+\section{Axes du projet}
+\begin{enumerate}
+\item Vision métier et utilisateurs.
+\item Expérience frontend et workflows de supervision.
+\item Architecture backend, API et modèle de données.
+\item IoT, ingestion MQTT et fiabilité des mesures.
+\item Agent outillé, mémoire et détection prédictive.
+\item Sécurité, gouvernance et traçabilité.
+\item Déploiement, performance, validation et feuille de route.
+\end{enumerate}
+
+\section{Axe 1 -- Vision métier et utilisateurs}
+\axis{Opérateur de salle de contrôle}
+L'opérateur consulte d'abord le synoptique. Chaque machine est représentée par
+son image et un cadre d'état : vert pour nominal, jaune pour risque, rouge pour
+alarme, gris pour indisponibilité. Un clic ouvre la carte détaillée à droite,
+avec les capteurs et la dernière mesure disponible.
+\axis{Ingénieur maintenance}
+La maintenance passe de la machine à son historique, ses seuils, ses incidents,
+ses documents PDF/TXT/Markdown/DOCX, ses relations aval et les outils de
+l'agent. Elle peut ajouter un capteur, modifier une configuration ou remplacer
+un actif sans perdre l'historique utile.
+\axis{Responsable d'usine}
+Le responsable suit la disponibilité des données, les incidents, la performance,
+les dérives prédictives, les changements de topologie et les indicateurs de
+valeur. La plateforme donne une base commune pour discuter des priorités avec
+les équipes opérationnelles.
+
+\section{Axe 2 -- Produit et expérience frontend}
+\screen{../rapport-avancement-2026-08-11/assets/supervision.png}{Supervision et synoptique du procédé.}
+La page Supervision est volontairement focalisée. Les cartes répétées et la
+section « État des équipements » ne sont pas affichées dans cette page : elles
+appartiennent à l'espace Équipements. Le synoptique reste large et lisible,
+avec une carte latérale uniquement lorsqu'une machine est sélectionnée.
+
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+\textbf{Écran} & \textbf{Responsabilité}\\
+\midrule
+Supervision & Ligne, état immédiat, sélection machine et flux amont--aval.\\
+Équipements & Inventaire, capteurs dynamiques, documents et cycle de vie.\\
+Incidents & Événements, gravité, statut, diagnostic et historique.\\
+Performance & KPI, santé des données et panneau de dérive prédictive.\\
+Jumeau 3D & Vue immersive de la ligne et sélection d'actifs.\\
+Prochaines mises à jour & Fonctions en développement, séparées du périmètre actif.\\
+\bottomrule
+\end{tabularx}
+
+\begin{success}
+\textbf{Décision UX.} La supervision répond à « que se passe-t-il maintenant ? ».
+La page Équipements répond à « que savons-nous et que pouvons-nous configurer ? ».
+Cette séparation réduit la charge cognitive et clarifie les responsabilités.
+\end{success}
+
+\section{Axe 3 -- Architecture backend et données}
+\begin{verbatim}
+Equipements / passerelles PLC
+        | MQTT authentifie, topic sensors/#
+        v
+Subscriber -> validation -> normalisation -> PostgreSQL
+        |                                      |
+        +-> heartbeat / rejets / compteurs     +-> actifs, capteurs, mesures
+                                               +-> incidents, documents
+                                               +-> topologie, layout, audit
+        ^                                      |
+        | REST JWT + flux live                 v
+Frontend Next.js <---- API FastAPI <---- Agent outille
+\end{verbatim}
+
+Le backend s'appuie sur FastAPI, SQLAlchemy, Pydantic, PostgreSQL 16 et Alembic.
+Les routes sont séparées par domaine : authentification, actifs, capteurs,
+analytics, incidents, système et agent. Les schémas frontend TypeScript sont
+alignés sur les réponses API.
+
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+\textbf{Domaine} & \textbf{Contrat principal}\\
+\midrule
+Actifs & Création, édition, remplacement, suppression, capteurs et documentation.\\
+Télémétrie & Mesures live, historique, silence, seuils et qualité de réception.\\
+Topologie & Nœuds, relations, compatibilité et positions du synoptique.\\
+Agent & Runs, outils, mémoire, confiance et audit des appels.\\
+\bottomrule
+\end{tabularx}
+
+\section{Axe 4 -- IoT, ingestion et qualité des données}
+La chaîne MQTT authentifiée accepte des messages provenant d'une passerelle
+externe. Chaque message est contrôlé sur sa taille, sa structure, son canal,
+son timestamp et sa tolérance temporelle. Les compteurs reçus, persistés et
+rejetés permettent de distinguer un problème de publisher d'un problème de
+subscriber, de base ou d'API.
+
+\begin{itemize}
+\item Validation et normalisation avant persistance.
+\item Détection des doublons et écriture idempotente.
+\item Heartbeat du subscriber indépendant de la fraîcheur du publisher.
+\item Rétention configurable par lots pour éviter les suppressions massives.
+\item État explicite : connecté, silencieux, partiel ou indisponible.
+\end{itemize}
+
+\screen{../rapport-avancement-2026-08-11/assets/system-health.png}{Centre de santé opérationnelle et qualité d'ingestion.}
+Les chiffres observés dans la précédente validation étaient de 31 canaux actifs
+et 186\,812 mesures historiques. Ces valeurs sont des repères historiques et
+non une promesse temps réel : l'interface et l'API de santé restent l'autorité.
+
+\section{Axe 5 -- Agent outillé et intelligence opérationnelle}
+L'agent n'est pas conçu comme un simple chatbot RAG. Son exécution rassemble le
+contexte de l'actif, les mesures, l'historique, les incidents, la documentation
+et la topologie. Il appelle des outils déterministes, conserve les résultats
+auditables et n'affiche pas de réponse générée lorsque le modèle n'est pas
+disponible.
+
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+\textbf{Capacité} & \textbf{Utilité}\\
+\midrule
+Historique capteur & Comprendre évolution, stabilité et changement récent.\\
+Lecture de graphe & Relier un signal à l'amont, l'aval et au risque cascade.\\
+Documentation & Retrouver une procédure associée à l'équipement.\\
+Dérive prédictive & Estimer pente, confiance, projection et temps avant seuil.\\
+Mémoire & Capitaliser les diagnostics et décisions sans confondre mémoire et vérité.\\
+\bottomrule
+\end{tabularx}
+
+\subsection{Détection prédictive de dérive}
+Le service exige une série suffisamment longue et fraîche. Il estime une pente
+robuste, mesure la cohérence de la tendance, compare la projection au seuil et
+produit un état parmi \texttt{stable}, \texttt{watching}, \texttt{predicted},
+\texttt{breached}, \texttt{stale} ou \texttt{insufficient}. Une pré-alerte n'est
+émise que si l'horizon et le niveau de confiance sont justifiés.
+
+\begin{attention}
+Une donnée ancienne ou insuffisante suspend la prédiction. Elle ne doit jamais
+être transformée en alarme artificielle ni en réponse assurée de l'agent.
+\end{attention}
+
+\section{Axe 6 -- Gestion dynamique des actifs}
+La réalité industrielle évolue : un capteur est ajouté, une machine est
+remplacée, une ligne change de relation. L'éditeur permet de créer un actif,
+modifier son catalogue de capteurs, le remplacer dans son identité actuelle ou
+le supprimer avec confirmation exacte du code et justification.
+
+\begin{itemize}
+\item Le remplacement conserve mesures, incidents, documents, relations et layout.
+\item La suppression expose au préalable son impact : mesures, canaux, incidents,
+      documents et relations concernés.
+\item Chaque opération crée un événement d'audit avec état avant/après.
+\item Les relations incompatibles sont signalées sur l'arête avant validation.
+\end{itemize}
+
+\screen{../rapport-avancement-2026-08-11/assets/edit-machine.png}{Édition dynamique d'une machine et de ses capteurs.}
+
+\section{Axe 7 -- Sécurité, gouvernance et exploitation}
+\begin{itemize}
+\item Authentification JWT, cookie sécurisé, expiration configurable et limitation
+      des tentatives de connexion.
+\item Rôles opérateur, maintenance, manager et administrateur.
+\item Secrets hors du dépôt : variables d'environnement et fichiers ignorés.
+\item Migrations Alembic vérifiables et contrôle de dérive du schéma.
+\item Suppression et remplacement transactionnels, raison obligatoire et audit.
+\item Logs structurés, request IDs, compteurs d'ingestion et statut agent.
+\end{itemize}
+
+\begin{success}
+\textbf{Règle de confiance :} une donnée absente, ancienne, rejetée ou non
+confirmée doit rester visuellement différente d'une donnée nominale.
+\end{success}
+
+\section{Axe 8 -- 3D, performance et validation}
+Le jumeau 3D est un complément de compréhension de la ligne, pas un décor qui
+remplace le synoptique. Les modèles et la scène sont intégrés au frontend avec
+une sélection d'actif et un chargement contrôlé.
+
+\screen{../rapport-avancement-2026-08-11/assets/jumeau-3d.png}{Jumeau 3D industriel SANAD.}
+La validation couvre le backend, les migrations, les contrats TypeScript,
+l'ESLint, le build Next.js et les scénarios navigateur desktop/mobile :
+supervision, sélection machine, éditeur, santé système, performance, agent,
+présentation et jumeau 3D. Les tests vérifient aussi l'absence de débordement
+horizontal et la visibilité des états critiques.
+
+\section{Axe 9 -- Déploiement, valeur et feuille de route}
+\begin{tabularx}{\textwidth}{l X X}
+\toprule
+\textbf{Étape} & \textbf{Travail} & \textbf{Critère de succès}\\
+\midrule
+Pilote industriel & Une ligne, utilisateurs référents, seuils validés terrain. & Données fraîches et décisions comparées aux observations.\\
+Fiabilisation & Backups, restauration, monitoring, logs et calibration. & Service maintenable et alertes mesurées.\\
+Réplication & Multi-ligne, multi-site, droits par périmètre et connecteurs PLC/OPC-UA. & Déploiement reproductible et valeur économique démontrée.\\
+\bottomrule
+\end{tabularx}
+
+\subsection{Modèle de valeur}
+La valeur vient de la réduction du temps de recherche, du diagnostic plus rapide,
+de l'intervention planifiée avant panne, de la compréhension des impacts aval et
+de la traçabilité. Un modèle commercial raisonnable peut combiner un forfait de
+mise en service par ligne, un abonnement de supervision et un module optionnel
+de maintenance augmentée et d'analytique prédictive.
+
+\begin{decision}
+\textbf{Prochaine décision recommandée :} sélectionner une ligne pilote et
+formaliser quatre indicateurs avant déploiement : disponibilité des données,
+temps de diagnostic, nombre d'interventions évitées ou planifiées, et taux de
+confiance des utilisateurs. La prochaine valeur viendra de la calibration terrain,
+pas de l'ajout de fonctionnalités décoratives.
+\end{decision}
+
+\section{Conclusion}
+SANAD dispose des fondations d'un produit industriel crédible : ingestion réelle,
+modèle de données évolutif, supervision lisible, administration dynamique des
+actifs, agent outillé, prédiction de dérive, documentation, topologie et jumeau
+3D. Le rapport est volontairement séparé de la présentation : il sert de
+référence complète au projet, tandis que la présentation reste un parcours
+court destiné à convaincre une entreprise minière et à ouvrir la discussion
+sur un pilote concret.
+
+\end{document}
