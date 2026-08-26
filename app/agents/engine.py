@@ -56,6 +56,13 @@ def queue_agent_run(
     return run
 
 
+def _select_model(trigger: str, baseline_severity: str) -> str:
+    """Cheap model for background reviews, Opus only when it matters."""
+    if trigger in {"incident", "manual"} or baseline_severity == "critical":
+        return settings.agent_model_escalate
+    return settings.agent_model_fast
+
+
 def execute_agent_run(run_id: int) -> None:
     with SessionLocal() as db:
         claimed = (
@@ -111,11 +118,12 @@ def execute_agent_run(run_id: int) -> None:
                 run.confidence = 0.99
                 run.status = "completed"
             else:
-                if not settings.groq_api_key:
+                if not settings.openrouter_api_key:
                     raise AgentModelUnavailable(
                         "Le modèle agent n'est pas configuré; aucune réponse n'a été produite."
                     )
-                model_result = _reason_with_model(context, evidence)
+                model_name = _select_model(run.trigger, baseline_severity)
+                model_result = _reason_with_model(context, evidence, model_name)
                 _require_evidence_consistency(model_result, baseline_severity)
                 run.summary = _ground_model_summary(
                     model_result["summary"],
@@ -123,7 +131,7 @@ def execute_agent_run(run_id: int) -> None:
                 )
                 run.severity = model_result["severity"]
                 run.confidence = model_result["confidence"]
-                run.model_name = settings.groq_model
+                run.model_name = model_name
                 run.status = "completed"
 
             if run.summary and (run.model_name or run.trigger in {"incident", "manual"}):
@@ -226,7 +234,7 @@ def get_agent_status(db: Session) -> dict:
     }
 
 
-def _reason_with_model(context: ToolContext, evidence: dict) -> dict:
+def _reason_with_model(context: ToolContext, evidence: dict, model_name: str) -> dict:
     messages: list[dict] = [
         {
             "role": "system",
@@ -276,13 +284,28 @@ def _reason_with_model(context: ToolContext, evidence: dict) -> dict:
 
     used_model_tools = False
     for _ in range(2):
-        message = _groq_completion(
+        message = _llm_completion(
             messages,
             [] if used_model_tools else tools,
+            model_name,
             json_mode=used_model_tools,
         )
         tool_calls = message.get("tool_calls") or []
         if not tool_calls:
+            if not used_model_tools:
+                messages.append({"role": "assistant", "content": message.get("content")})
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": (
+                            "Reformate ta réponse précédente strictement en JSON valide "
+                            "avec les clés summary, severity, confidence, memory. "
+                            "Aucun texte hors JSON."
+                        ),
+                    }
+                )
+                used_model_tools = True
+                continue
             return _parse_model_result(message.get("content"), context.run.severity)
 
         messages.append(
@@ -315,20 +338,19 @@ def _reason_with_model(context: ToolContext, evidence: dict) -> dict:
     raise AgentModelUnavailable(
         "Le modèle n'a pas terminé son analyse après le cycle d'outils autorisé."
     )
-
-
-def _groq_completion(
+def _llm_completion(
     messages: list[dict],
     tools: list[dict],
+    model_name: str,
     *,
     json_mode: bool = False,
 ) -> dict:
     last_error: Exception | None = None
     for attempt in range(3):
         payload = {
-            "model": settings.groq_model,
+            "model": model_name,
             "temperature": 0.05,
-            "max_tokens": 1000,
+            "max_tokens": 2000,
             "messages": messages,
         }
         if tools:
@@ -337,8 +359,12 @@ def _groq_completion(
             payload["response_format"] = {"type": "json_object"}
         try:
             response = httpx.post(
-                "https://api.groq.com/openai/v1/chat/completions",
-                headers={"Authorization": f"Bearer {settings.groq_api_key}"},
+                "https://openrouter.ai/api/v1/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {settings.openrouter_api_key}",
+                    "HTTP-Referer": "https://sanad-indus.local",
+                    "X-Title": "SANADIndus Agent",
+                },
                 json=payload,
                 timeout=35,
             )
@@ -357,18 +383,17 @@ def _groq_completion(
             )
             time.sleep(_retry_delay_seconds(response, attempt))
             continue
-
         try:
             response.raise_for_status()
             return response.json()["choices"][0]["message"]
         except (httpx.HTTPError, KeyError, ValueError) as exc:
-            last_error = exc
+            body = response.text[:500]
+            last_error = RuntimeError(f"{exc} | model={model_name} | body={body}")
             break
 
     raise AgentModelUnavailable(
-        "Le modèle agent est indisponible; aucune réponse n'a été produite."
-    ) from last_error
-
+        f"Le modèle agent est indisponible; aucune réponse n'a été produite. ({last_error})"
+    )
 
 def _compact_evidence_for_model(evidence: dict) -> dict:
     return {

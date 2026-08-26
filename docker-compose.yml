@@ -22,7 +22,7 @@ services:
     image: eclipse-mosquitto:2
     volumes:
       - ./mosquitto_conf/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
-      - ./mosquitto_conf/passwd:/mosquitto/config/passwd:ro
+      - ./mosquitto_conf/passwd:/mosquitto/config/passwd
       - mosquitto_data:/mosquitto/data
     ports:
       - "${MQTT_PORT:-1883}:1883"
@@ -61,6 +61,7 @@ services:
       DRIFT_CONFIDENCE_THRESHOLD: ${DRIFT_CONFIDENCE_THRESHOLD:-0.62}
       DRIFT_WATCH_CONFIDENCE: ${DRIFT_WATCH_CONFIDENCE:-0.42}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?Set OPENROUTER_API_KEY in .env}
       MQTT_BROKER_HOST: broker
       MQTT_BROKER_PORT: 1883
       MQTT_TOPIC: ${MQTT_TOPIC:-sensors/#}
@@ -113,6 +114,18 @@ services:
       start_period: 15s
     restart: unless-stopped
 
+    
+  publisher:
+    build:
+      context: .
+    environment: *backend_environment
+    command: ["python", "-m", "data.mqtt.machine1_publisher"]
+    depends_on:
+      backend:
+        condition: service_healthy
+      broker:
+        condition: service_healthy
+    restart: unless-stopped
   retention:
     build:
       context: .

@@ -10,7 +10,6 @@ class Settings(BaseSettings):
         case_sensitive=False,
         extra="ignore",
     )
-
     database_url: str
     app_name: str = "SANAD Industrie 4.0"
     app_environment: str = "development"
@@ -44,6 +43,9 @@ class Settings(BaseSettings):
     auth_login_lockout_seconds: int = Field(default=600, ge=30, le=86400)
     groq_api_key: str = ""
     groq_model: str = "llama-3.3-70b-versatile"
+    openrouter_api_key: str
+    agent_model_fast: str = "deepseek/deepseek-chat"
+    agent_model_escalate: str = "anthropic/claude-opus-4.1"
     agent_enabled: bool = True
     agent_review_interval_minutes: int = Field(default=30, ge=5, le=1440)
     agent_supervisor_poll_seconds: int = Field(default=10, ge=2, le=300)
