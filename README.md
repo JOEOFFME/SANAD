@@ -40,6 +40,9 @@ Une connexion réseau active ne masque donc jamais un capteur silencieux.
 
 ## Architecture
 
+![SANAD telemetry architecture](docs/sanad-architecture.svg)
+
+
 ```text
 Machine distante / capteurs
           |
